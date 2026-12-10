@@ -30,7 +30,7 @@ Chosen: option 1, much as Debian's snakeoil certificate lets services start. Wit
 Stand-ins are the default, and can be turned off:
 
 - `--no-stand-in`, or the config key `stand_in` set to false, stops the client making stand-ins, on a single run and as a daemon. That suits a host where an outage is better than a certificate clients won't trust. A stand-in already in place stays until a real certificate replaces it. With stand-ins off, a withheld or forged record keeps a new host's services from starting until the real certificate arrives.
-- `--no-missing` makes a single run exit non-zero when any certificate has nothing in place. As a daemon, it holds the client's ready signal to systemd until every certificate has something in place, so services ordered after the client wait for their certificates. A stand-in counts as in place, so with stand-ins on, it only matters when making or writing one failed; with stand-ins off, it is how a host keeps services back until the real certificates arrive.
+- `--no-missing` makes a single run exit non-zero when any certificate has nothing in place. As a daemon, it holds the client's ready signal to systemd until every certificate has something in place, so services ordered after the client wait for their certificates; meanwhile it extends systemd's start time-out on each pass ([STS-10](../standards/status-and-logs.md#systemd-and-exit-status)). A stand-in counts as in place, so with stand-ins on, it only matters when making or writing one failed; with stand-ins off, it is how a host keeps services back until the real certificates arrive.
 
 The rules that keep a stand-in from doing harm, never over a real certificate and never in the host's trust store, are [SEC-8](../standards/security-review.md#what-certsync-may-write). The metric `certsync_certificate_stand_in` shows where a stand-in is in place ([STS-5](../standards/status-and-logs.md#metrics)), and a run that put one in place still exits with 0 ([STS-9](../standards/status-and-logs.md#systemd-and-exit-status)), so services that depend on the client start.
 
@@ -39,6 +39,7 @@ The rules that keep a stand-in from doing harm, never over a real certificate an
 - Good: services start on a new host straight away, and keep their configured paths when the real certificate arrives.
 - Bad: until then, mail apps and browsers warn about the certificate.
 - Bad: mail servers that send without checking certificates still deliver, and DANE records of type 3 1 1 still match, since the stand-in uses the host's key. Senders that enforce MTA-STS, or DANE records pinning the CA (type 2), defer mail to the host until the real certificate is in place.
+- Bad: with stand-ins off and `--no-missing`, a client running as a daemon holds up boot and `systemctl start` until every certificate is in place, which can take days. Services wait only if their units are ordered `After=` the client and `Wants=` or `Requires=` it.
 
 ## Options compared
 
