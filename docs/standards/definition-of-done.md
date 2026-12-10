@@ -1,0 +1,61 @@
+---
+status: active
+applies-to: ["**/*"]
+decided-in: the first backlog, epic 1
+---
+
+# Definition of done
+
+## Scope
+
+What every task must meet before it is done, on top of its own acceptance criteria. Acceptance criteria differ per issue; this list is the same for all of them.
+
+## Rules
+
+- **DOD-1.** Every acceptance criterion MUST be covered by at least one test, or named as not verified in the pull request.
+- **DOD-2.** `make check` MUST pass, locally and in CI.
+- **DOD-3.** Tests MUST mock only at the edges, such as the network, the clock, the file system or an outside server, and MUST NOT mock the code under test. Prefer the test lab's real servers over mocks.
+- **DOD-4.** Each failing test MUST be committed before the code that makes it pass. A later change to that test MUST be explained in the pull request.
+- **DOD-5.** Docs MUST change with the behaviour they describe: reference, how-to, README, and runbooks for any new alert.
+- **DOD-6.** Every new source file MUST carry the SPDX header from [Licence headers](#licence-headers).
+- **DOD-7.** The change MUST be reviewed against this list and the issue, and MUST pass the [security review](security-review.md).
+- **DOD-8.** The change SHOULD be about 100 changed lines, and MUST be split or agreed with a maintainer first when it nears 1,000.
+- **DOD-9.** The pull request MUST say which criteria or rules it could not verify, or that it verified all of them.
+
+### Design principles
+
+A reviewer judges these; no check can.
+
+- **DOD-10.** Build nothing for a future that may not come (YAGNI).
+- **DOD-11.** Use the simplest design that works (KISS).
+- **DOD-12.** Keep one place for each piece of knowledge (DRY). Where this pulls against DOD-14, the change stays small, and the duplication found outside it becomes a new task.
+- **DOD-13.** Think before coding: state assumptions, name the trade-offs, and ask on the issue when unclear.
+- **DOD-14.** Change only what the task needs.
+- **DOD-15.** Work towards checks that can be verified, usually tests first, and loop until they pass.
+
+## Licence headers
+
+Every Go file and script starts with:
+
+```go
+// SPDX-FileCopyrightText: The certsync authors
+// SPDX-License-Identifier: Apache-2.0
+```
+
+Use the comment syntax of the file's language. Markdown and config files are covered by [REUSE.toml](../../REUSE.toml) instead.
+
+## Rationale
+
+The same list for every task means nobody has to guess what "done" means, and reviewers know where to look. Tests first keep the acceptance criteria honest: a test that never failed proves nothing.
+
+## Checks
+
+- DOD-2 runs in CI on every pull request, and branch protection requires it.
+- DOD-9 is a section of the pull request template.
+- The reviewer judges the rest.
+
+## References
+
+- [CONTRIBUTING.md](../../CONTRIBUTING.md), for how a change is made.
+- [Canon TDD](https://tidyfirst.substack.com/p/canon-tdd), for the test list and Red, Green, Refactor.
+- [Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html), for change size.

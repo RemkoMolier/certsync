@@ -1,0 +1,7 @@
+version = 1
+
+[[annotations]]
+path = ["**/*.md", "**/*.mmd", "**/*.json", "**/*.jsonc", "**/*.yml", "**/*.yaml", "**/*.toml", "Makefile", "go.mod", ".gitignore", ".editorconfig", "CLAUDE.md"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "The certsync authors"
+SPDX-License-Identifier = "Apache-2.0"

@@ -6,3 +6,8 @@ A standard is proposed as an RFC issue. Once accepted, it lands here, and wherev
 
 | Standard | Applies to |
 | --- | --- |
+| [Definition of done](definition-of-done.md) | every change |
+| [Commits](commits.md) | every commit |
+| [Issue fields](issue-fields.md) | issues, labels and templates |
+| [Security review](security-review.md) | every change |
+| [Record names and the hash input](record-names.md) | code that names records |
