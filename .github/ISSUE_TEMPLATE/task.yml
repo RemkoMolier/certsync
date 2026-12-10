@@ -1,0 +1,30 @@
+name: Task
+description: One concern, small enough for one change.
+labels: ["kind/task"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is wrong or missing, and for whom.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: One EARS sentence each; every one becomes at least one test. See docs/standards/issue-fields.md.
+      placeholder: |
+        - When …, the issuer shall …
+        - If …, then the client shall …
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Design
+      description: Needed before code for medium and high complexity; high needs a maintainer's approval. Leave empty for low.
+  - type: markdown
+    attributes:
+      value: |
+        Parent and blocked-by are set with GitHub's sub-issue and blocked-by links, not here.

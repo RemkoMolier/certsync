@@ -1,0 +1,18 @@
+name: Epic
+description: A goal too big for one change, made of tasks.
+labels: ["kind/epic"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What is true once the epic is done, and for whom.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Usually that all its tasks are done. Add the tasks as sub-issues.
+    validations:
+      required: true
