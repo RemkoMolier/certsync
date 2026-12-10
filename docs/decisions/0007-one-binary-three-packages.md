@@ -4,7 +4,7 @@ date: 2026-12-10
 decided-in: RFC 13 in the first backlog
 ---
 
-# 0009: One binary, three Debian packages and a container image
+# 0007: One binary, three Debian packages and a container image
 
 ## Context and problem
 
@@ -45,4 +45,4 @@ The packages are built from the same release, for example with nFPM, and each da
 
 ## More information
 
-- [ADR 0011](0011-apt-repository-on-github-pages.md), for where the packages are published.
+- [ADR 0009](0009-apt-repository-on-github-pages.md), for where the packages are published.

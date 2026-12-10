@@ -4,7 +4,7 @@ date: 2026-12-10
 decided-in: the design review of 10 December 2026
 ---
 
-# 0007: Configure with JSON, taking `$` values from the environment
+# 0005: Configure with JSON, taking `$` values from the environment
 
 ## Context and problem
 
