@@ -26,6 +26,11 @@ Services such as Postfix, Dovecot or nginx won't start, or start broken, when th
 
 Chosen: option 1, much as Debian's snakeoil certificate lets services start. An invalid record in DNS counts as none, so a forged answer can't keep services from starting either. Any valid certificate from DNS replaces the stand-in on the next run.
 
+Stand-ins are the default, and can be turned off:
+
+- `--no-stand-in`, or the config key `stand_in` set to false, stops the client making stand-ins, on a single run and as a daemon.
+- `--fail-missing` makes a single run exit non-zero when any certificate has nothing in place. A stand-in counts as in place, so with stand-ins on, this only fires when making one failed. It is refused together with `--daemon`, which has no exit status to report it through.
+
 The rules that keep a stand-in from doing harm, never over a real certificate and its CA never in the host's trust store, are [SEC-8](../standards/security-review.md#what-certsync-may-write). The metric `certsync_certificate_stand_in` shows where a stand-in is in place ([STS-5](../standards/status-and-logs.md#metrics)), and a run that put one in place still exits with 0 ([STS-9](../standards/status-and-logs.md#systemd-and-exit-status)), so services that depend on the client start.
 
 ### Consequences

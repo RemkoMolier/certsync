@@ -36,7 +36,7 @@ How the issuer and the client expose their status: the metrics file, the logs, a
 ### systemd and exit status
 
 - **STS-8.** Under systemd, a daemon SHOULD set a one-line `STATUS=` after each run, through sd_notify, so `systemctl status` shows it.
-- **STS-9.** A single run of the client MUST exit with 0 when every certificate it handles is in place, a stand-in included, so services that depend on it can start; it exits non-zero only when it could not put a certificate in place. A single run of the issuer MUST exit with 0 only when every CSR was handled, none skipped.
+- **STS-9.** A single run of the client MUST exit with 0 unless writing a certificate or running a reload command failed, or, when started with `--fail-missing`, a certificate has nothing in place. A stand-in counts as in place. Other problems, such as a failed lookup, show in the logs and the metrics. A single run of the issuer MUST exit with 0 only when every CSR was handled, none skipped.
 
 ## Rationale
 
