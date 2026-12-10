@@ -10,7 +10,7 @@ A decision is proposed and discussed as an RFC issue first. Only an accepted one
 | [0002](0002-challenges-delegated-by-cname.md) | Delegate each challenge by CNAME to the issuer's zone | accepted |
 | [0003](0003-records-named-by-a-hash.md) | Name each certificate's record by a hash of its key and names | accepted |
 | [0004](0004-ptr-index-by-name.md) | Keep a PTR index of certificates by name | accepted |
-| [0005](0005-csr-folder-is-the-interface.md) | The CSR folder is the issuer's only interface | accepted |
+| [0005](0005-csr-folder-is-the-database.md) | The CSR folder is the issuer's database | accepted |
 | [0006](0006-one-binary-three-packages.md) | One binary, three Debian packages and a container image | accepted |
 | [0007](0007-status-files-and-alerts.md) | Report status in files, and alert on stuck renewals | accepted |
 | [0008](0008-apt-repository-on-github-pages.md) | Publish the Debian packages in a signed apt repository on GitHub Pages | accepted |

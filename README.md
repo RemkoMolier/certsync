@@ -29,7 +29,7 @@ flowchart LR
 ## How it works
 
 1. **A host asks.** `certsync client add` writes a certificate's config on the host and a CSR for the host's own key. The private key never leaves the host.
-2. **The CSR travels.** You carry the CSR file into the issuer's folder by any means you like. The folder is the issuer's whole interface.
+2. **The CSR travels.** You carry the CSR file into the issuer's folder by any means you trust. That folder is the issuer's database: one file per certificate.
 3. **The issuer orders.** It reads the names from the CSR and orders the certificate with the DNS-01 challenge.
 4. **The issuer writes only to its own zone.** Each name's `_acme-challenge` record is a CNAME into the issuer's zone, which you publish with your own DNS tooling; certsync only checks that it is there. The issuer answers the challenge there and then publishes the certificate as a CERT record, named by a hash of the key and the names.
 5. **Let's Encrypt checks** the challenge by following the CNAME.
