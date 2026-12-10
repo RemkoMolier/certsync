@@ -8,7 +8,7 @@ decided-in: RFC 13 in the first backlog, narrowed by https://github.com/RemkoMol
 
 ## Context and problem
 
-certsync has two roles, the issuer at home and the client on every edge host, and a few commands both need, such as making a CSR. Is that one program or several?
+certsync has two roles today, the issuer at home and the client on every edge host, and tools that more than one role needs, such as making a CSR. More may follow. Is that one program or several?
 
 ## Decision drivers
 
@@ -18,12 +18,14 @@ certsync has two roles, the issuer at home and the client on every edge host, an
 
 ## Options considered
 
-1. One static binary, `certsync`, with `issuer`, `client` and `csr` commands.
-2. Separate binaries for the issuer and the client.
+1. One static binary, `certsync`, in which every role and tool is a command.
+2. A separate binary per role.
 
 ## Decision
 
-Chosen: option 1. How each release ships that binary for its use cases, as plain binaries, Debian packages per role and an image of the issuer, is set in the [releases standard](../standards/releases.md).
+Chosen: option 1. Every role and tool, now or later, is a command of the one `certsync` binary, such as `certsync issuer` or `certsync csr`. The reference docs list the commands; adding one changes them, not this decision. Only a second binary would need a new ADR.
+
+How each release ships the binary for its use cases, as plain binaries, Debian packages per role and an image of the issuer, is set in the [releases standard](../standards/releases.md).
 
 ### Consequences
 
@@ -33,4 +35,4 @@ Chosen: option 1. How each release ships that binary for its use cases, as plain
 
 ## Options compared
 
-- Separate binaries: two builds and two versions to keep in step, for no gain on hosts that need one part.
+- A binary per role: several builds and versions to keep in step, for no gain on hosts that need one part.
