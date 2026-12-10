@@ -1,0 +1,9 @@
+{
+  "ignorePatterns": [
+    {"pattern": "^https://github\\.com/RemkoMolier/certsync/"}
+  ],
+  "retryOn429": true,
+  "retryCount": 3,
+  "timeout": "20s",
+  "aliveStatusCodes": [200, 206]
+}

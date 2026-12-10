@@ -1,0 +1,3 @@
+module github.com/RemkoMolier/certsync
+
+go 1.27
