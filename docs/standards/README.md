@@ -13,3 +13,4 @@ A standard is proposed as an RFC issue. Once accepted, it lands here, and wherev
 | [Record names and the hash input](record-names.md) | code that names records |
 | [Dependencies](dependencies.md) | every library certsync uses, and `go.mod` |
 | [Releases](releases.md) | what every release ships, and where |
+| [Status and logs](status-and-logs.md) | the metrics file, the logs and the exit status |

@@ -12,7 +12,7 @@ The issuer must know which certificates to get and keep: for which keys, with wh
 
 ## Decision drivers
 
-- Nothing listens on the issuer.
+- Nothing listens on the issuer ([SEC-17](../standards/security-review.md#network)).
 - People can see and fix the list by hand.
 - The fewest moving parts.
 
@@ -42,7 +42,7 @@ Chosen: option 1. The folder holds what the issuer should serve; the issuer's zo
 ## Options compared
 
 - A database: hides the list, and needs commands to change it.
-- An API: something must listen, which the security model rules out.
+- An API: something must listen, which SEC-17 rules out.
 
 ## More information
 

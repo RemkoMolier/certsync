@@ -28,6 +28,10 @@ What every change is reviewed for, by people and by functions, on top of the def
 - **SEC-9.** A failure MUST leave the last working state in place: no partial install, no removed record that still matches a CSR.
 - **SEC-10.** The docs MUST say that write access to the issuer's CSR folder authorises issuing for every delegated name, so only trusted parties may have it.
 
+### Network
+
+- **SEC-17.** certsync MUST NOT listen on a network port or accept connections of any kind. It only reads local files and makes outgoing connections. Anything that would need a listener, such as an API or a metrics endpoint, is ruled out.
+
 ### Code and dependencies
 
 - **SEC-11.** TLS and certificate verification MUST NOT be turned off, outside the test lab's own CA.
@@ -54,6 +58,7 @@ certsync's value is that only the issuer holds credentials and no host's key tra
 
 - SEC-13 runs in `make check` (go-licenses).
 - SEC-14 and SEC-15 are visible in the workflow files and the Makefile.
+- The reviewer checks SEC-17 against every change that opens a socket.
 - govulncheck in `make check` covers known vulnerabilities in dependencies.
 - The reviewer judges the rest. A check for SEC-1 and SEC-16 is planned.
 

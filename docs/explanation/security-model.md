@@ -39,7 +39,7 @@ Whoever controls the issuer can answer challenges for every name that points a C
 - **Only through the issuer's account,** where a name's CAA record carries `accounturi` and `validationmethods=dns-01`.
 - **Only the issuer's own zone.** Its update key cannot touch the domains' zones, so it cannot add CNAMEs for new names, change A records, or read anything else.
 
-That is why nothing connects to the issuer: it only reads local folders and makes outgoing connections.
+That is why nothing connects to the issuer: like every part of certsync, it only reads local folders and makes outgoing connections ([SEC-17](../standards/security-review.md#network)).
 
 ## A forged or withheld DNS answer
 
