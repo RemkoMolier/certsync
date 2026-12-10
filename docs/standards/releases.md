@@ -19,10 +19,10 @@ What every release of certsync ships, for which use cases, and where it is publi
 
 ### What a release ships
 
-All artifacts MUST be built once, from the tagged commit, by the release workflow.
+- **REL-13.** All artifacts MUST be built once, from the tagged commit, by the release workflow.
 
-- **REL-3.** Static `certsync` binaries for Linux on amd64 and arm64, with SHA-256 checksums.
-- **REL-4.** Three Debian packages for each architecture, built with nFPM from those same binaries:
+- **REL-3.** A release MUST ship static `certsync` binaries for Linux on amd64 and arm64, with SHA-256 checksums.
+- **REL-4.** A release MUST ship three Debian packages for each architecture, built with nFPM from those same binaries:
 
   | Package | Use case | Installs | Depends on |
   | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ All artifacts MUST be built once, from the tagged commit, by the release workflo
   | `certsync-client` | an edge host | the client's systemd unit and config directory | `certsync` |
   | `certsync-issuer` | the issuer at home | the issuer's systemd unit, its CSR and revoked folders, and a folder for its ACME account key and run lock | `certsync` |
 
-- **REL-5.** An image of the issuer, for running it in a container.
+- **REL-5.** A release MUST ship an image of the issuer, for running it in a container.
 - **REL-6.** Each systemd unit MUST run its daemon as its own system user, with systemd's sandboxing options on.
 - **REL-7.** Every artifact MUST carry build provenance, such as a GitHub artifact attestation.
 
@@ -44,13 +44,13 @@ All artifacts MUST be built once, from the tagged commit, by the release workflo
 
 ## Rationale
 
-One binary ([ADR 0006](../decisions/0006-one-binary-for-every-role.md)) is shipped in the shapes its use cases need: a host installs only the package for the role it runs, and the issuer can also run in a container. Everything stays on GitHub. GitHub's own package registry doesn't host Debian packages, so the apt repository lives on Pages, which is [limited to 1 GB, with a soft 100 GB of traffic a month](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). Signing and provenance let hosts check what they install.
+One binary ([ADR 0006](../decisions/0006-single-binary.md)) is shipped in the shapes its use cases need: a host installs only the package for the role it runs, and the issuer can also run in a container. Everything stays on GitHub. GitHub's own package registry doesn't host Debian packages, so the apt repository lives on Pages, which is [limited to 1 GB, with a soft 100 GB of traffic a month](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). Signing and provenance let hosts check what they install.
 
 Rejected: Debian packages on releases only, which gives no `apt upgrade`, so hosts fall behind; and a hosted package service, which is another account with its own limits, outside GitHub.
 
 ## Checks
 
-The release workflow, once it exists, carries out REL-1 to REL-12. A function that checks a published release has every artifact in REL-3 to REL-5 is planned. Rotating the signing key needs a runbook.
+The release workflow, once it exists, carries out REL-1 to REL-13. A function that checks a published release has every artifact in REL-3 to REL-5 is planned. Rotating the signing key needs a runbook.
 
 ## References
 

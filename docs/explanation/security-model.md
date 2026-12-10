@@ -20,7 +20,7 @@ No private key and no credential travels. A host's private key never leaves the 
 | Host private key | each edge host, readable by its owner only | use the host's certificates | never leaves the host |
 | Write access to the CSR folder | whoever carries CSRs to the issuer | get a certificate, for a key of their choice, for any name that has the challenge CNAME | who can write to the folder, which the transport decides |
 | ACME account key | issuer | order and revoke certificates for names whose challenge it can answer | CAA `accounturi` pins issuance to this account |
-| Zone update key (TSIG) | issuer | write TXT, CERT and PTR in the issuer's zone, and transfer it | the DNS server's policy: those types, that zone, nothing else |
+| Zone update key (TSIG) | issuer | write TXT, CERT and PTR in the issuer's zone, and transfer it | the DNS server's policy: that zone, and where the server supports it, as Knot and BIND do, those record types only |
 | Credentials for the domains' zones | the zones' owner | change the domains' zones, and so which names have the CNAME | outside certsync |
 
 ### The CSR folder is where issuing is authorised
@@ -45,9 +45,9 @@ That is why nothing connects to the issuer: like every part of certsync, it only
 
 The client looks up its certificate through the host's ordinary resolver. An attacker who controls those answers can:
 
-- **Withhold or delay** the record, so renewals stall. The client keeps what it has, the status file shows the age of the installed certificate, and an alert fires a third of the lifetime before expiry. If the host's resolver validates DNSSEC and the issuer's zone is signed, an attacker off the path can't forge answers; one who controls the resolver can still withhold them.
+- **Withhold or delay** the record, so renewals stall. The client keeps what it has, and its metrics file records when the installed certificate expires ([STS-5](../standards/status-and-logs.md#metrics)), so the operator's monitoring can warn in time; the example alert rules show one way. If the host's resolver validates DNSSEC and the issuer's zone is signed, an attacker off the path can't forge answers; one who controls the resolver can still withhold them.
 - **Replay an older certificate.** The client ignores it, because it installs only a certificate that expires later than the live one.
-- **Make the client fetch a URL of the attacker's choosing,** if the client fetched the intermediate before checking the certificate. It doesn't: the client fetches the CA Issuers URL only for a certificate that already holds the host's key and exactly its names, and then with a size and time limit.
+- **Make the client fetch one URL of the attacker's choosing.** A host's public key and names are public: they are in its CSR and in Certificate Transparency logs. So an attacker can make a certificate, signed by any key, that carries them and passes the checks the client makes before fetching, with any CA Issuers URL in it. The client then makes one HTTP GET to that URL: plain HTTP only, following no redirects, with a size and time limit ([SEC-7](../standards/security-review.md#what-certsync-may-write)). The chain check then rejects the certificate. Delivering the intermediate through DNS as well would remove this fetch, and is a candidate for an RFC.
 
 They cannot get a bad certificate installed. The client installs a certificate from DNS only if:
 

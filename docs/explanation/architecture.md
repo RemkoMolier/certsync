@@ -46,7 +46,7 @@ flowchart TB
   certsync -- "writes TXT, CERT, PTR;<br/>reads certificates" --> zonedns
   le -- "follows the CNAME<br/>to check challenges" --> domaindns
   certsync -- "installs files,<br/>runs reload commands" --> services
-  monitoring -- "reads status files" --> certsync
+  monitoring -- "reads metrics files" --> certsync
 ```
 
 ## Containers
@@ -87,7 +87,7 @@ flowchart TB
 | Issuer's zone | challenge TXT records, one CERT record per certificate, the PTR index | nobody; it answers queries |
 | Client | the host's private key, its config, the stand-in CA | the host's resolver, the CA Issuers URL of a certificate that passed its first checks, local services |
 
-Both the issuer and the client run once by default and exit, which suits cron jobs, tests and scripts. With `--daemon` they keep running: the issuer acts on a changed CSR folder at once, and both run every 15 minutes, plus up to a minute at random.
+Both the issuer and the client run once by default and exit, which suits cron jobs, tests and scripts. With `--daemon` they keep running: the issuer acts within a minute of a change in its CSR folder, and both run again periodically, with some jitter; the defaults are in the reference docs.
 
 ## Names in the issuer's zone
 
@@ -167,16 +167,16 @@ sequenceDiagram
   end
 ```
 
-The client fetches the intermediate only after the certificate has passed the checks it can make alone, because the CA Issuers URL comes from DNS.
+The client fetches the intermediate only after the certificate has passed the checks it can make alone, and only within SEC-7's limits, because the CA Issuers URL comes from DNS. That bounds what a forged record can trigger, but doesn't stop it; the [security model](security-model.md) explains.
 
 The stand-in lets services start on a new host before the issuer has published the real certificate. The client makes its stand-in CA on the first run and reuses it after that. A stand-in goes only where nothing is installed, and any valid certificate from DNS replaces it.
 
 ## Not part of certsync
 
-- **A host's own name and IP addresses.** These lead to that host alone, so an ordinary ACME client on the host gets them with HTTP-01. Such names need a CAA record of their own that allows HTTP-01, or one on a closer parent, since a strict record higher up would refuse them ([ADR 0002](../decisions/0002-challenges-delegated-by-cname.md)).
+- **A host's own name and IP addresses.** These lead to that host alone, so an ordinary ACME client on the host gets them with HTTP-01. Such names need a CAA record of their own that allows HTTP-01, or one on a closer parent, since a strict record higher up would refuse them ([ADR 0002](../decisions/0002-single-issuer-zone.md)).
 - **Web server and service config.** The client only places files and runs the reload commands.
 - **Carrying CSRs to the issuer.** How a file reaches the folder is up to you.
-- **The domains' zones.** You publish their records with your own DNS tooling, the challenge CNAMEs and CAA records among them; the issuer only checks the CNAMEs. The [how-to guides](../how-to/) will show a DNSControl example ([ADR 0002](../decisions/0002-challenges-delegated-by-cname.md)).
+- **The domains' zones.** You publish their records with your own DNS tooling, the challenge CNAMEs and CAA records among them; the issuer only checks the CNAMEs. The [how-to guides](../how-to/) will show a DNSControl example ([ADR 0002](../decisions/0002-single-issuer-zone.md)).
 - **Where the issuer and clients run.** certsync ships packages and a container image; deployment is up to you.
 
 ## Decisions behind this

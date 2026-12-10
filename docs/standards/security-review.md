@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: ["**/*"]
-decided-in: the first backlog, epic 1
+decided-in: the initial design, before the RFC process; SEC-17 from https://github.com/RemkoMolier/certsync/issues/7, SEC-18 from https://github.com/RemkoMolier/certsync/issues/5
 ---
 
 # Security review
@@ -14,18 +14,19 @@ What every change is reviewed for, by people and by functions, on top of the def
 
 ### Secrets and keys
 
-- **SEC-1.** Files, log lines, status files, DNS records, issues and pull requests MUST NOT contain a private key, an ACME account key, a DNS update key or any other credential, real or test.
+- **SEC-1.** Files in the repository, release artifacts, log lines, the metrics file, DNS records, issues and pull requests MUST NOT contain a private key, an ACME account key, a DNS update key or any other credential, real or test.
 - **SEC-2.** Tests MUST make their keys fresh at run time.
 - **SEC-3.** A host's private key MUST NOT leave the host. Only CSRs and certificates travel.
 - **SEC-4.** Files holding a key MUST be readable only by their owner.
+- **SEC-18.** A credential, such as the DNS update key, MUST come from a `CERTSYNC_` environment variable or a key file, never from the config file itself ([RFC #5](https://github.com/RemkoMolier/certsync/issues/5)).
 
 ### What certsync may write
 
 - **SEC-5.** The issuer MUST write only to its own zone, and only TXT, CERT and PTR records.
 - **SEC-6.** The client MUST NOT install a certificate from DNS unless it holds the host's key and exactly the configured names, is valid now, chains to a trusted root, and expires later than the live certificate or replaces a stand-in.
-- **SEC-7.** The client MUST check a certificate's key, names and validity before it fetches anything the certificate points to, such as its CA Issuers URL, and MUST fetch that with a size and time limit.
+- **SEC-7.** The client MUST check a certificate's key, names and validity before it fetches anything the certificate points to, such as its CA Issuers URL, and MUST fetch that over plain HTTP only, following no redirects, with a size and time limit. This bounds a forged certificate to one small request; it doesn't prevent it.
 - **SEC-8.** The client MUST install a stand-in only where nothing is installed and DNS has no valid certificate, MUST NOT put one over a real certificate, and MUST NOT add the stand-in CA to the host's trust store.
-- **SEC-9.** A failure MUST leave the last working state in place: no partial install, no removed record that still matches a CSR.
+- **SEC-9.** A failure MUST leave the last working state in place: no partial install, and no removed record that still matches a CSR, unless its key was revoked.
 - **SEC-10.** The docs MUST say that write access to the issuer's CSR folder authorises issuing for every delegated name, so only trusted parties may have it.
 
 ### Network
@@ -65,4 +66,5 @@ certsync's value is that only the issuer holds credentials and no host's key tra
 ## References
 
 - [Security model](../explanation/security-model.md)
+- [RFC #7](https://github.com/RemkoMolier/certsync/issues/7), for SEC-17, and [RFC #5](https://github.com/RemkoMolier/certsync/issues/5), for SEC-18.
 - [OSPS Baseline](https://baseline.openssf.org/versions/2026-08-28)

@@ -14,19 +14,19 @@ How the issuer and the client expose their status: the metrics file, the logs, a
 
 ### Metrics
 
-- **STS-1.** Each daemon MUST write its metrics in the [Prometheus text exposition format](https://prometheus.io/docs/instrumenting/exposition_formats/) to one file, at a path set in its config, for [node_exporter's textfile collector](https://github.com/prometheus/node_exporter#textfile-collector) or anything else that reads that format.
-- **STS-2.** It MUST write the file after every run, atomically: to a temporary file in the same folder, then renamed over the old one.
-- **STS-3.** Metric names MUST start with `certsync_`, use base units, and follow Prometheus' [naming conventions](https://prometheus.io/docs/practices/naming/), such as `_seconds` and `_timestamp_seconds`. Every metric MUST have `# HELP` and `# TYPE` lines.
-- **STS-4.** Labels MUST have a bounded set of values, such as `role` and `certificate`, and MUST NOT hold secrets (SEC-1).
+- **STS-1.** The issuer and the client MUST each write their metrics in the [Prometheus text exposition format](https://prometheus.io/docs/instrumenting/exposition_formats/) to one file, at a path set in its config, for [node_exporter's textfile collector](https://github.com/prometheus/node_exporter#textfile-collector) or anything else that reads that format.
+- **STS-2.** Each MUST write the file at the end of every run, as a single run or as a daemon, atomically: to a temporary file in the same folder, then renamed over the old one.
+- **STS-3.** Metric names MUST start with `certsync_`, use base units, and follow Prometheus' [naming conventions](https://prometheus.io/docs/practices/naming/), such as `_seconds` and `_timestamp_seconds`. Every metric MUST have `# TYPE` and `# HELP` lines; the HELP line MAY hold only the metric's name.
+- **STS-4.** Every metric MUST carry a `role` label, `issuer` or `client`, so both can write to one host's collector without clashing. Labels MUST have a bounded set of values, such as `role` and `certificate`, and MUST NOT hold secrets (SEC-1).
 - **STS-5.** At least these metrics MUST be written:
 
   | Metric | Written by | Meaning |
   | --- | --- | --- |
-  | `certsync_last_run_timestamp_seconds` | both | when the last run ended |
-  | `certsync_last_success_timestamp_seconds` | both | when the last run ended without errors |
-  | `certsync_certificate_expiry_timestamp_seconds{certificate}` | both | when the installed or published certificate expires |
-  | `certsync_certificate_stand_in{certificate}` | client | 1 while a stand-in is installed, else 0 |
-  | `certsync_csrs_skipped` | issuer | CSRs skipped in the last run |
+  | `certsync_last_run_timestamp_seconds{role}` | both | when the last run ended |
+  | `certsync_last_success_timestamp_seconds{role}` | both | when the last run ended without errors |
+  | `certsync_certificate_expiry_timestamp_seconds{role,certificate}` | both | when the installed or published certificate expires |
+  | `certsync_certificate_stand_in{role,certificate}` | client | 1 while a stand-in is installed, else 0 |
+  | `certsync_csrs_skipped{role}` | issuer | CSRs skipped in the last run |
 
 ### Logs
 
@@ -36,7 +36,7 @@ How the issuer and the client expose their status: the metrics file, the logs, a
 ### systemd and exit status
 
 - **STS-8.** Under systemd, a daemon SHOULD set a one-line `STATUS=` after each run, through sd_notify, so `systemctl status` shows it.
-- **STS-9.** A single run MUST exit with 0 only when everything it tried succeeded.
+- **STS-9.** A single run of the client MUST exit with 0 when every certificate it handles is in place, a stand-in included, so services that depend on it can start; it exits non-zero only when it could not put a certificate in place. A single run of the issuer MUST exit with 0 only when every CSR was handled, none skipped.
 
 ## Rationale
 
@@ -45,9 +45,9 @@ The Prometheus text format is what most monitoring already reads, and a file nee
 ## Examples
 
 ```text
-# HELP certsync_certificate_expiry_timestamp_seconds When the installed certificate expires.
+# HELP certsync_certificate_expiry_timestamp_seconds
 # TYPE certsync_certificate_expiry_timestamp_seconds gauge
-certsync_certificate_expiry_timestamp_seconds{certificate="mail"} 1.7987e+09
+certsync_certificate_expiry_timestamp_seconds{role="client",certificate="mail"} 1.7987e+09
 ```
 
 ## Checks

@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: ["**/*"]
-decided-in: the first backlog, epic 1
+decided-in: the initial design, before the RFC process (see the README)
 ---
 
 # Definition of done

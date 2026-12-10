@@ -1,7 +1,7 @@
 ---
 status: active
-applies-to: ["internal/**", "cmd/**", "testdata/**"]
-decided-in: docs/decisions/0003-records-named-by-a-hash.md
+applies-to: ["internal/**", "cmd/**", "testdata/**", "contrib/dnscontrol/**"]
+decided-in: docs/decisions/0003-identify-each-csrs-certificate.md
 ---
 
 # Record names and the hash input
@@ -16,7 +16,7 @@ ZONE below is the issuer's zone, such as `_certsync.example.net`.
 
 ### Names
 
-- **RN-1.** A certificate's names MUST be DNS names only. A CSR holding an IP address MUST be refused.
+- **RN-1.** A certificate's names MUST be the CSR's subject alternative names of type dNSName. A CSR with any other kind of subject alternative name, such as an IP address, email address or URI, or with a subject common name that is not among its DNS names, MUST be refused.
 - **RN-2.** Each name MUST be in A-label form (punycode for internationalised names), lowercased, and without a trailing dot.
 - **RN-3.** Duplicate names MUST be removed, and the rest sorted bytewise.
 
@@ -58,7 +58,7 @@ Test vectors in `testdata/` feed the tests of both the issuer and the client, so
 
 ## References
 
-- [ADR 0003: records named by a hash](../decisions/0003-records-named-by-a-hash.md)
-- [ADR 0004: a PTR index by name](../decisions/0004-ptr-index-by-name.md)
+- [ADR 0003: records named by a hash](../decisions/0003-identify-each-csrs-certificate.md)
+- [ADR 0004: a PTR index by name](../decisions/0004-look-up-by-hash-and-name.md)
 - [RFC 4398](https://www.rfc-editor.org/rfc/rfc4398), the CERT record.
 - [RFC 7929](https://www.rfc-editor.org/rfc/rfc7929), OPENPGPKEY: prior art for naming a record by a hash.

@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: [".github/**", "docs/**"]
-decided-in: the first backlog, epic 1
+decided-in: the initial design, before the RFC process (see the README)
 ---
 
 # Issue fields
@@ -44,15 +44,15 @@ Complexity decides how much design an issue needs. Impact says how much breaks, 
 | backlog | Accepted; nobody should start it yet | A maintainer schedules it and it holds what its complexity needs: ready |
 | discussion | An RFC being discussed, for as long as useful | Accepted and recorded: done. Rejected: not-planned |
 | ready | Holds what its complexity needs | Picked up with no open blocker: in-progress |
-| in-progress | Being worked on | A task's change passes review and the check: in-review. A spike's findings are reported: done |
+| in-progress | Being worked on | A task's change passes review and the check: in-review. A spike's findings are reported: done. An epic's last task is done: done |
 | in-review | A task's change waits for a maintainer or auto-merge | Merged: done. A blocking comment: in-progress |
 | done | Merged, reported, recorded or converted | Closed |
 | not-planned | Rejected or won't do | Closed |
 | duplicate | Covered by another issue, which it links | Closed |
 
-- **ISS-8.** An issue MUST move only along the transitions above, except that a maintainer MAY move any open issue to duplicate or not-planned.
+- **ISS-8.** An issue MUST move only along the transitions above, except that a maintainer MAY move any open issue to duplicate or not-planned, and an epic follows ISS-10.
 - **ISS-9.** Blocked is not a state: an issue with an open blocked-by link MUST NOT move to in-progress.
-- **ISS-10.** An epic has no change of its own: it is in-progress once any of its tasks is, and done when all are.
+- **ISS-10.** An epic has no change of its own: it MUST move to in-progress once any of its tasks does, from backlog or ready, and to done when all its tasks are done.
 
 ### Content by complexity
 
