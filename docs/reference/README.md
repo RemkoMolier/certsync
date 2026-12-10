@@ -13,5 +13,5 @@ Values already decided, until these pages exist:
 - **Run interval** as a daemon: every 15 minutes, plus up to a minute at random ([RFC #2](https://github.com/RemkoMolier/certsync/issues/2)).
 - **Config format:** JSON, YAML or TOML, chosen by the file's extension; `certsync client add` writes JSON ([RFC #5](https://github.com/RemkoMolier/certsync/issues/5)).
 - **Environment overrides:** `CERTSYNC_`, then the key path in capitals, with `__` between levels; `CERTSYNC_DNS__KEY` sets `dns.key` ([RFC #5](https://github.com/RemkoMolier/certsync/issues/5)).
-- **Stand-ins:** on by default; `--no-stand-in` or `stand_in` set to false turns them off; `--fail-missing` makes a single run fail, and holds a daemon's ready signal, while a certificate has nothing in place ([RFC #2](https://github.com/RemkoMolier/certsync/issues/2)).
+- **Stand-ins:** on by default; `--no-stand-in` or `stand_in` set to false turns them off; `--no-missing` makes a single run fail, and holds a daemon's ready signal, while a certificate has nothing in place ([RFC #2](https://github.com/RemkoMolier/certsync/issues/2)).
 - The metrics file and the log fields. Until then, the [status and logs standard](../standards/status-and-logs.md) is the source.
