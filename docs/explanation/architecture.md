@@ -173,10 +173,10 @@ The stand-in lets services start on a new host before the issuer has published t
 
 ## Not part of certsync
 
-- **A host's own name and IP addresses.** These lead to that host alone, so an ordinary ACME client on the host gets them with HTTP-01. Such names need a CAA record of their own that allows HTTP-01, or one on a closer parent, since a strict record higher up would refuse them ([ADR 0013](../decisions/0013-challenge-cnames-outside-certsync.md)).
+- **A host's own name and IP addresses.** These lead to that host alone, so an ordinary ACME client on the host gets them with HTTP-01. Such names need a CAA record of their own that allows HTTP-01, or one on a closer parent, since a strict record higher up would refuse them ([ADR 0002](../decisions/0002-challenges-delegated-by-cname.md)).
 - **Web server and service config.** The client only places files and runs the reload commands.
 - **Carrying CSRs to the issuer.** How a file reaches the folder is up to you.
-- **The domains' zones.** You publish their records with your own DNS tooling, the challenge CNAMEs and CAA records among them; the issuer only checks the CNAMEs. The [how-to guides](../how-to/) will show a DNSControl example ([ADR 0013](../decisions/0013-challenge-cnames-outside-certsync.md)).
+- **The domains' zones.** You publish their records with your own DNS tooling, the challenge CNAMEs and CAA records among them; the issuer only checks the CNAMEs. The [how-to guides](../how-to/) will show a DNSControl example ([ADR 0002](../decisions/0002-challenges-delegated-by-cname.md)).
 - **Where the issuer and clients run.** certsync ships packages and a container image; deployment is up to you.
 
 ## Decisions behind this

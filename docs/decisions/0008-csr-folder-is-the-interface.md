@@ -30,7 +30,7 @@ Chosen: option 1.
 - File names only need to be unique: the issuer works out each CSR's HASH from its contents, and two files holding the same CSR count as one. Subfolders are allowed, to group CSRs.
 - Adding a file asks for a certificate; removing it retires the certificate, whose records the next run removes. Revoking is separate, through the `revoked/` folder.
 - How a file reaches the folder is outside certsync: by hand, a script, configuration management or a synced share.
-- A name is ordered only if its zone has the challenge CNAME ([ADR 0013](0013-challenge-cnames-outside-certsync.md)), so a CSR can't add names to what the issuer serves.
+- A name is ordered only if its zone has the challenge CNAME ([ADR 0002](0002-challenges-delegated-by-cname.md)), so a CSR can't add names to what the issuer serves.
 
 ### Consequences
 

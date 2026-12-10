@@ -1,24 +1,25 @@
 ---
 status: accepted
 date: 2026-12-10
-decided-in: the design review of 10 December 2026
+decided-in: the design review of 10 December 2026, and https://github.com/RemkoMolier/certsync/issues/3 for who sets up the CNAMEs
 ---
 
 # 0002: Delegate each challenge by CNAME to the issuer's zone
 
 ## Context and problem
 
-The DNS-01 challenge needs a TXT record at `_acme-challenge.NAME`, in each domain's own zone. The domains sit at several DNS providers, each with its own account and credentials. How does the issuer answer challenges without holding all of them?
+The DNS-01 challenge needs a TXT record at `_acme-challenge.NAME`, in each domain's own zone. The domains sit at several DNS providers, each with its own account and credentials, and their owner already manages them, for example with DNSControl. How does the issuer answer challenges without holding all those credentials, and who sets up what in the domains' zones?
 
 ## Decision drivers
 
 - The issuer holds as few credentials as possible, each as narrow as possible.
-- Adding a name stays an ordinary DNS change.
-- It works with any DNS provider.
+- certsync never writes outside its own zone; the owner of a zone decides what is in it, with the tools they already use.
+- Adding a name stays an ordinary DNS change, with any DNS provider.
+- A CSR alone can't make the issuer serve a new name.
 
 ## Options considered
 
-1. A CNAME from `_acme-challenge.NAME` to `NAME.challenge.ZONE`, where ZONE is a zone only the issuer writes to.
+1. A CNAME from `_acme-challenge.NAME` to `NAME.challenge.ZONE`, where ZONE is a zone only the issuer writes to. The zones' owner publishes the CNAMEs; the issuer only checks them.
 2. The issuer holds a credential for every provider, and writes each challenge in the domain's own zone, as DNSControl's old `get-certs` did.
 3. HTTP-01 on each edge host.
 
@@ -26,10 +27,16 @@ The DNS-01 challenge needs a TXT record at `_acme-challenge.NAME`, in each domai
 
 Chosen: option 1. Let's Encrypt follows the CNAME when it checks a challenge, as [Let's Encrypt](https://letsencrypt.org/docs/challenge-types/) and the [EFF](https://www.eff.org/deeplinks/2018/02/technical-deep-dive-securing-automation-acme-dns-challenge-validation) describe. The issuer then needs one key, for one zone, limited by the DNS server to TXT, CERT and PTR updates plus zone transfers.
 
+Setting up the CNAMEs, and any CAA records, is not certsync's job. The zones' owner publishes them with their own DNS tooling, like every other record in their zones. The issuer only reads them: before ordering, it checks each name's CNAME, and skips and reports a CSR whose names lack one. The repository shows how, with a how-to and a DNSControl example in `contrib/dnscontrol/`, which is documentation, not part of certsync.
+
+CAA is looked up from a name towards the root, and the first record found decides ([RFC 8659](https://www.rfc-editor.org/rfc/rfc8659)). So a strict record at a domain's apex, pinning the issuer's account and DNS-01, also binds names below it that are not certsync's, such as a host's own name, which its own ACME client gets with HTTP-01. Each such name needs a CAA record of its own allowing HTTP-01, or one on a closer parent, such as `hosts.example.net`, that covers the hosts below it.
+
 ### Consequences
 
 - Good: one narrow credential, and no domain provider's credential on the issuer.
-- Good: a name without the CNAME can't be ordered, so the CNAME is also the gate (see [ADR 0013](0013-challenge-cnames-outside-certsync.md)).
+- Good: the zones' owner decides which names certsync may serve. A name without the CNAME can't be ordered, so the CNAME is also the gate.
+- Good: whatever DNS tooling the owner uses works.
+- Bad: two lists to keep in step, the CSRs and the zones' CNAMEs. The issuer reports any gap.
 - Bad: anyone can see which domains point into ZONE. Nothing in it is secret.
 - Bad: a wildcard and its base name share one challenge name, `example.org.challenge.ZONE`, so the issuer must add and remove only its own TXT values.
 
@@ -41,4 +48,6 @@ Chosen: option 1. Let's Encrypt follows the CNAME when it checks a challenge, as
 ## More information
 
 - [acme-dns](https://github.com/joohoi/acme-dns) is prior art for a zone that only answers challenges.
+- [DNSControl's examples](https://github.com/StackExchange/dnscontrol/blob/f82bcfe1e21972e6027b6973f4f7e3edfe43e72e/documentation/examples.md) show functions that return records, as the example helpers do.
+- [RFC 8657](https://www.rfc-editor.org/rfc/rfc8657), CAA `accounturi` and `validationmethods`.
 - [Security model](../explanation/security-model.md)
