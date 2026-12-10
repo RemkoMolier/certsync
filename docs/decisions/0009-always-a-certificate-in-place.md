@@ -1,0 +1,40 @@
+---
+status: accepted
+date: 2026-12-10
+decided-in: https://github.com/RemkoMolier/certsync/issues/2
+---
+
+# 0009: The client always puts a certificate in place, so dependent services can start
+
+## Context and problem
+
+Services such as Postfix, Dovecot or nginx won't start, or start broken, when the certificate files they are configured with don't exist. On a new host, the real certificate exists only once its CSR has reached the issuer and the issuer has ordered and published it: minutes at best, days if the CSR waits for someone to carry it. How do a host's services start in the meantime?
+
+## Decision drivers
+
+- Dependent services always start normally, on a new host as on an old one.
+- A real certificate is never replaced by anything worse.
+- No waiting and no guessing at time-outs.
+
+## Options considered
+
+1. The client always puts a certificate in place. Where nothing is installed and DNS has no valid certificate, it installs a stand-in at once: for the host's own key and the configured names, signed by a stand-in CA the client makes in its config directory on its first run and reuses after that.
+2. The client waits for the real certificate, with a time-out.
+3. Nothing is installed until the real certificate arrives, and services fail until then.
+
+## Decision
+
+Chosen: option 1, much as Debian's snakeoil certificate lets services start. An invalid record in DNS counts as none, so a forged answer can't keep services from starting either. Any valid certificate from DNS replaces the stand-in on the next run.
+
+The rules that keep a stand-in from doing harm, never over a real certificate and its CA never in the host's trust store, are [SEC-8](../standards/security-review.md#what-certsync-may-write). The metric `certsync_certificate_stand_in` shows where a stand-in is in place ([STS-5](../standards/status-and-logs.md#metrics)).
+
+### Consequences
+
+- Good: services start on a new host straight away, and keep their configured paths when the real certificate arrives.
+- Bad: until then, mail apps and browsers warn about the certificate.
+- Bad: mail servers that send without checking certificates still deliver, and DANE records of type 3 1 1 still match, since the stand-in uses the host's key. Senders that enforce MTA-STS, or DANE records pinning the CA (type 2), defer mail to the host until the real certificate is in place.
+
+## Options compared
+
+- Waiting with a time-out: services that start after the client are held up, and the time-out is a guess.
+- Nothing until the real certificate: services fail on every new host, and need restarting by hand.

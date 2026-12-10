@@ -13,4 +13,5 @@ A decision is proposed and discussed as an RFC issue first. Only an accepted one
 | [0005](0005-csr-folder-is-the-database.md) | The CSR folder is the issuer's database | accepted |
 | [0006](0006-one-binary-for-every-role.md) | One binary for every role | accepted |
 | [0007](0007-status-as-metrics-and-logs.md) | Expose status as metrics in a file and as structured logs | accepted |
-| [0008](0008-run-once-and-stand-in.md) | Run once by default, and put a stand-in certificate in place on first start | accepted |
+| [0008](0008-one-run-by-default.md) | One run by default, a daemon on request | accepted |
+| [0009](0009-always-a-certificate-in-place.md) | The client always puts a certificate in place, so dependent services can start | accepted |
