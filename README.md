@@ -13,7 +13,7 @@ flowchart LR
   le["Let's Encrypt"]
   zone[("Issuer's zone<br/>_certsync.example.net")]
   domain[("The domain's DNS<br/>_acme-challenge.NAME")]
-  dnscontrol["DNSControl"]
+  dnscontrol["Your DNS tooling<br/>such as DNSControl"]
 
   host -- "1 CSR" --> transport
   transport -- "2 CSR file" --> issuer
@@ -31,7 +31,7 @@ flowchart LR
 1. **A host asks.** `certsync client add` writes a certificate's config on the host and a CSR for the host's own key. The private key never leaves the host.
 2. **The CSR travels.** You carry the CSR file into the issuer's folder by any means you like. The folder is the issuer's whole interface.
 3. **The issuer orders.** It reads the names from the CSR and orders the certificate with the DNS-01 challenge.
-4. **The issuer writes only to its own zone.** Each name's `_acme-challenge` record is a CNAME, published with DNSControl, into the issuer's zone. The issuer answers the challenge there and then publishes the certificate as a CERT record, named by a hash of the key and the names.
+4. **The issuer writes only to its own zone.** Each name's `_acme-challenge` record is a CNAME into the issuer's zone, which you publish with your own DNS tooling; certsync only checks that it is there. The issuer answers the challenge there and then publishes the certificate as a CERT record, named by a hash of the key and the names.
 5. **Let's Encrypt checks** the challenge by following the CNAME.
 6. **The host fetches.** The client works out the same hash, resolves the record, checks the certificate against its key and names, installs it, and reloads its services.
 

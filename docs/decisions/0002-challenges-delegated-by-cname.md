@@ -29,7 +29,7 @@ Chosen: option 1. Let's Encrypt follows the CNAME when it checks a challenge, as
 ### Consequences
 
 - Good: one narrow credential, and no domain provider's credential on the issuer.
-- Good: a name without the CNAME can't be ordered, so the CNAME is also the gate (see [ADR 0013](0013-dnscontrol-marks-names.md)).
+- Good: a name without the CNAME can't be ordered, so the CNAME is also the gate (see [ADR 0013](0013-challenge-cnames-outside-certsync.md)).
 - Bad: anyone can see which domains point into ZONE. Nothing in it is secret.
 - Bad: a wildcard and its base name share one challenge name, `example.org.challenge.ZONE`, so the issuer must add and remove only its own TXT values.
 

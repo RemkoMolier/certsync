@@ -15,7 +15,7 @@ flowchart LR
   le["Let's Encrypt"]
   zone[("Issuer's zone<br/>_certsync.example.net")]
   domain[("The domain's DNS<br/>_acme-challenge.NAME")]
-  dnscontrol["DNSControl"]
+  dnscontrol["Your DNS tooling<br/>such as DNSControl"]
 
   host -- "1 CSR" --> transport
   transport -- "2 CSR file" --> issuer
@@ -32,11 +32,11 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  operator["Operator<br/>[Person]<br/>runs DNSControl, carries CSRs,<br/>answers alerts"]
+  operator["Operator<br/>[Person]<br/>manages the domains' DNS,<br/>carries CSRs, answers alerts"]
   certsync["certsync<br/>[Software system]<br/>gets certificates and<br/>installs them on edge hosts"]
   le["Let's Encrypt<br/>[External system]<br/>ACME certificate authority"]
   zonedns[("Issuer's zone<br/>[External system]<br/>authoritative DNS, RFC 2136 updates")]
-  domaindns[("Domains' DNS<br/>[External system]<br/>managed with DNSControl")]
+  domaindns[("Domains' DNS<br/>[External system]<br/>managed by their owner,<br/>for example with DNSControl")]
   services["Services on edge hosts<br/>[External system]<br/>Postfix, nginx and others"]
   monitoring["Monitoring<br/>[External system]<br/>node_exporter and alert rules"]
 
@@ -93,7 +93,7 @@ Both the issuer and the client run once by default and exit, which suits cron jo
 
 | Name | Record | Written by | Read by |
 | --- | --- | --- | --- |
-| `_acme-challenge.NAME`, in the domain's own zone | CNAME to `NAME.challenge.ZONE` | DNSControl | Let's Encrypt |
+| `_acme-challenge.NAME`, in the domain's own zone | CNAME to `NAME.challenge.ZONE` | you, with your DNS tooling | Let's Encrypt, and the issuer's check |
 | `NAME.challenge.ZONE` | TXT, only during an order | issuer | Let's Encrypt |
 | `HASH.cert.ZONE` | one CERT record with the certificate | issuer | client |
 | `NAME.idx.ZONE` | PTR to each `HASH.cert.ZONE` holding NAME | issuer | people, monitoring |
@@ -173,10 +173,10 @@ The stand-in lets services start on a new host before the issuer has published t
 
 ## Not part of certsync
 
-- **A host's own name and IP addresses.** These lead to that host alone, so an ordinary ACME client on the host gets them with HTTP-01. Such names need a CAA record of their own that allows HTTP-01, or one on a closer parent, since a strict record higher up would refuse them ([ADR 0013](../decisions/0013-dnscontrol-marks-names.md)).
+- **A host's own name and IP addresses.** These lead to that host alone, so an ordinary ACME client on the host gets them with HTTP-01. Such names need a CAA record of their own that allows HTTP-01, or one on a closer parent, since a strict record higher up would refuse them ([ADR 0013](../decisions/0013-challenge-cnames-outside-certsync.md)).
 - **Web server and service config.** The client only places files and runs the reload commands.
 - **Carrying CSRs to the issuer.** How a file reaches the folder is up to you.
-- **The domains' zones.** DNSControl publishes their records, the challenge CNAMEs among them.
+- **The domains' zones.** You publish their records with your own DNS tooling, the challenge CNAMEs and CAA records among them; the issuer only checks the CNAMEs. The [how-to guides](../how-to/) will show a DNSControl example ([ADR 0013](../decisions/0013-challenge-cnames-outside-certsync.md)).
 - **Where the issuer and clients run.** certsync ships packages and a container image; deployment is up to you.
 
 ## Decisions behind this

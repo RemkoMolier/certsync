@@ -5,7 +5,7 @@ flowchart LR
   le["Let's Encrypt"]
   zone[("Issuer's zone<br/>_certsync.example.net")]
   domain[("The domain's DNS<br/>_acme-challenge.NAME")]
-  dnscontrol["DNSControl"]
+  dnscontrol["Your DNS tooling<br/>such as DNSControl"]
 
   host -- "1 CSR" --> transport
   transport -- "2 CSR file" --> issuer

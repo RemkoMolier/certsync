@@ -21,14 +21,14 @@ No private key and no credential travels. A host's private key never leaves the 
 | Write access to the CSR folder | whoever carries CSRs to the issuer | get a certificate, for a key of their choice, for any name that has the challenge CNAME | who can write to the folder, which the transport decides |
 | ACME account key | issuer | order and revoke certificates for names whose challenge it can answer | CAA `accounturi` pins issuance to this account |
 | Zone update key (TSIG) | issuer | write TXT, CERT and PTR in the issuer's zone, and transfer it | the DNS server's policy: those types, that zone, nothing else |
-| DNSControl credentials | the operator | change the domains' zones, and so which names have the CNAME | outside certsync |
+| Credentials for the domains' zones | the zones' owner | change the domains' zones, and so which names have the CNAME | outside certsync |
 
 ### The CSR folder is where issuing is authorised
 
 The issuer orders a certificate for every valid CSR in its folder whose names all have the challenge CNAME. It does not know who put the file there. So write access to the folder is as good as a certificate for every delegated name:
 
 - **Only trusted parties may write.** Carry CSRs by hand, by a script that runs as a trusted user, or by configuration management. A share that every edge host can write to lets any one compromised host get certificates for all delegated names, with its own key.
-- **DNSControl limits the names.** A CSR can't add a name: one without the CNAME is skipped and reported.
+- **The domains' zones limit the names.** A CSR can't add a name: one without the CNAME is skipped and reported.
 - **Every certificate is public.** Certificate Transparency logs show each one, so a certificate nobody asked for can be found.
 
 ### The issuer is the other target
@@ -81,7 +81,7 @@ Deleting a CSR only retires its certificate. To revoke, a key's fingerprint goes
 ## What certsync does not protect against
 
 - A compromised edge host: it holds its own private key, so its certificates are lost with it; revoke them. If it can also write to the CSR folder, it can get certificates for every delegated name, which is why it shouldn't be able to.
-- A compromised operator account in DNSControl or at a DNS provider, which can point a name's CNAME elsewhere.
+- A compromised account in the DNS tooling or at a DNS provider, which can point a name's CNAME elsewhere.
 - Let's Encrypt itself.
 
 See [SECURITY.md](../../SECURITY.md) to report a vulnerability, and the [security review standard](../standards/security-review.md) for the rules every change follows.
