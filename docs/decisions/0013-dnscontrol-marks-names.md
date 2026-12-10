@@ -31,11 +31,14 @@ Chosen: option 1. `contrib/dnscontrol/certsync.js` will define:
 
 They add only certsync's records; a host's address records stay as they are. The issuer's list and DNSControl's are kept apart on purpose: a CSR whose names lack the CNAME is skipped and reported.
 
+CAA is looked up from a name towards the root, and the first record found decides ([RFC 8659](https://www.rfc-editor.org/rfc/rfc8659)). So the strict apex record from `CERTSYNC_DOMAIN` also binds names below it that are not certsync's, such as a host's own name, which its own ACME client gets with HTTP-01. Each such name needs a CAA record of its own allowing HTTP-01, or one on a closer parent, such as `hosts.example.net`, that covers the hosts below it.
+
 ### Consequences
 
 - Good: the zones' owner decides what certsync may serve, and a CSR alone can't widen it.
 - Good: CAA pins those names to the issuer's account.
 - Bad: two lists to keep in step, the CSRs and the helpers; the issuer reports any gap.
+- Bad: names below a `CERTSYNC_DOMAIN` that use HTTP-01 need their own CAA record, or their own ACME client is refused.
 
 ## Options compared
 

@@ -29,7 +29,7 @@ Chosen: option 1. Releases cover Linux on amd64 and arm64.
 | --- | --- | --- |
 | `certsync` | the binary | |
 | `certsync-client` | the client's systemd unit and config directory | `certsync` |
-| `certsync-issuer` | the issuer's systemd unit, CSR and revoked folders, and state folder | `certsync` |
+| `certsync-issuer` | the issuer's systemd unit, its CSR and revoked folders, and a folder for its ACME account key and run lock | `certsync` |
 
 The packages are built from the same release, for example with nFPM, and each daemon runs as its own system user with systemd's sandboxing on.
 

@@ -1,6 +1,6 @@
 # certsync
 
-certsync gets Let's Encrypt certificates at home and publishes them in DNS. Each edge host then fetches its own certificate with an ordinary DNS lookup, so no DNS credentials and no inbound connections are needed anywhere but the issuer.
+certsync gets Let's Encrypt certificates at home and publishes them in DNS. Each edge host then fetches its own certificate with an ordinary DNS lookup, so only the issuer holds credentials, and nothing, the issuer included, accepts a connection.
 
 > **Status: design and bootstrap.** Nothing runs yet. The docs describe the design, and the issues hold the work that comes next.
 
@@ -45,10 +45,10 @@ There is no quick start yet. It arrives with the test lab: Pebble and Knot in co
 
 The docs follow [Diátaxis](https://diataxis.fr/):
 
-- [Tutorials](docs/tutorials/): a first run in the test lab.
-- [How-to guides](docs/how-to/): setting up the issuer's zone, the CNAMEs, CAA and a client.
-- [Reference](docs/reference/): config files, the record format and the command line.
-- [Explanation](docs/explanation/): the architecture, the security model, and why DNS.
+- [Tutorials](docs/tutorials/): a first run in the test lab (planned).
+- [How-to guides](docs/how-to/): setting up the issuer's zone, the CNAMEs, CAA and a client (planned).
+- [Reference](docs/reference/): config files, the record format and the command line (planned; the record format is in the [record names standard](docs/standards/record-names.md)).
+- [Explanation](docs/explanation/): the architecture and the security model.
 - [Decisions](docs/decisions/): the ADRs behind the design.
 - [Standards](docs/standards/): the rules every change follows.
 - [Runbooks](docs/runbooks/): what to do when an alert fires.

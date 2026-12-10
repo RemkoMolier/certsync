@@ -67,15 +67,17 @@ flowchart TB
   end
   zone[("Issuer's zone<br/>[authoritative DNS]")]
   le["Let's Encrypt"]
+  aia["CA Issuers URL<br/>[HTTP]"]
 
   csrdir --> issuer
   revoked --> issuer
   keys --> issuer
-  issuer -- "ACME, DNS-01" --> le
+  issuer -- "ACME, DNS-01, ARI" --> le
   issuer -- "RFC 2136 with TSIG:<br/>TXT, CERT, PTR only" --> zone
   config --> client
   client -- "CERT query over TCP" --> resolver
   resolver --> zone
+  client -- "intermediate, only for<br/>a certificate that passed" --> aia
   client --> live
 ```
 
@@ -83,7 +85,7 @@ flowchart TB
 | --- | --- | --- |
 | Issuer | the ACME account key, the zone's update key, the CSR and revoked folders | Let's Encrypt, the zone's primary server, the domains' authoritative servers (read only) |
 | Issuer's zone | challenge TXT records, one CERT record per certificate, the PTR index | nobody; it answers queries |
-| Client | the host's private key, its config, the stand-in CA | the host's resolver, the certificate's CA Issuers URL, local services |
+| Client | the host's private key, its config, the stand-in CA | the host's resolver, the CA Issuers URL of a certificate that passed its first checks, local services |
 
 Both the issuer and the client run once by default and exit, which suits cron jobs, tests and scripts. With `--daemon` they keep running: the issuer acts on a changed CSR folder at once, and both run every 15 minutes, plus up to a minute at random.
 
@@ -118,8 +120,10 @@ sequenceDiagram
   issuer->>ddns: CNAME at _acme-challenge.NAME? (authoritative)
   ddns-->>issuer: NAME.challenge.ZONE
   issuer->>zone: CERT at HASH.cert.ZONE? (authoritative)
-  zone-->>issuer: none, or renewal due by ARI
-  issuer->>le: order the CSR's names
+  zone-->>issuer: none, or the published certificate
+  issuer->>le: renewal window for that certificate (ARI)
+  le-->>issuer: renew now, or later
+  issuer->>le: order the CSR's names, if none or due
   le-->>issuer: one DNS-01 challenge per name
   issuer->>zone: add TXT at NAME.challenge.ZONE
   issuer->>zone: wait until every authoritative server serves it
@@ -148,25 +152,28 @@ sequenceDiagram
   client->>client: HASH from the host key and the configured names
   client->>res: CERT at HASH.cert.ZONE, over TCP
   res->>zone: query
-  zone-->>res: certificate
-  res-->>client: certificate
-  alt the certificate passes every check and is newer
-    client->>ca: fetch the intermediate
-    client->>client: check key, names, validity and chain
+  zone-->>res: answer
+  res-->>client: answer
+  client->>client: check key, exact names and validity
+  alt it passes, and expires later than the live one or the live one is a stand-in
+    client->>ca: fetch the intermediate, with size and time limits
+    client->>client: check the chain to a trusted root
     client->>client: write a new release, switch with one rename
     client->>svc: run each reload command
-  else nothing installed and nothing in DNS
+  else nothing installed and no valid certificate in DNS
     client->>client: install a stand-in signed by the stand-in CA
-  else anything else
-    client->>client: change nothing, report it
+  else otherwise
+    client->>client: change nothing, report any failed check
   end
 ```
 
-The stand-in lets services start on a new host before the issuer has published the real certificate. The client makes its stand-in CA on the first run and reuses it after that, and never puts a stand-in over a real certificate.
+The client fetches the intermediate only after the certificate has passed the checks it can make alone, because the CA Issuers URL comes from DNS.
+
+The stand-in lets services start on a new host before the issuer has published the real certificate. The client makes its stand-in CA on the first run and reuses it after that. A stand-in goes only where nothing is installed, and any valid certificate from DNS replaces it.
 
 ## Not part of certsync
 
-- **A host's own name and IP addresses.** These lead to that host alone, so an ordinary ACME client on the host gets them with HTTP-01.
+- **A host's own name and IP addresses.** These lead to that host alone, so an ordinary ACME client on the host gets them with HTTP-01. Such names need a CAA record of their own that allows HTTP-01, or one on a closer parent, since a strict record higher up would refuse them ([ADR 0013](../decisions/0013-dnscontrol-marks-names.md)).
 - **Web server and service config.** The client only places files and runs the reload commands.
 - **Carrying CSRs to the issuer.** How a file reaches the folder is up to you.
 - **The domains' zones.** DNSControl publishes their records, the challenge CNAMEs among them.
