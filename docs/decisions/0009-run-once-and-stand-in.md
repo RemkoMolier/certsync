@@ -4,7 +4,7 @@ date: 2026-12-10
 decided-in: https://github.com/RemkoMolier/certsync/issues/2
 ---
 
-# 0010: Run once by default, and put a stand-in certificate in place on first start
+# 0009: Run once by default, and put a stand-in certificate in place on first start
 
 ## Context and problem
 

@@ -57,7 +57,7 @@ flowchart TB
     issuer["certsync issuer<br/>[Go binary]<br/>reads CSRs, orders, publishes"]
     csrdir[("CSR folder<br/>[files]<br/>one CSR per certificate")]
     revoked[("revoked folder<br/>[files]<br/>one file per revoked key")]
-    keys[("account key, DNS update key<br/>[files, environment]")]
+    keys[("account key, DNS update key<br/>[files, CERTSYNC_ environment]")]
   end
   subgraph edge["Each edge host"]
     client["certsync client<br/>[Go binary]<br/>resolves, verifies, installs"]

@@ -4,7 +4,7 @@ date: 2026-12-10
 decided-in: RFC 12 in the first backlog
 ---
 
-# 0006: The CSR folder is the issuer's only interface
+# 0005: The CSR folder is the issuer's only interface
 
 ## Context and problem
 

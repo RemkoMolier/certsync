@@ -4,7 +4,7 @@ date: 2026-12-10
 decided-in: RFC 14 in the first backlog
 ---
 
-# 0008: Report status in files, and alert on stuck renewals
+# 0007: Report status in files, and alert on stuck renewals
 
 ## Context and problem
 

@@ -4,7 +4,7 @@ date: 2026-12-10
 decided-in: RFC 16 in the first backlog
 ---
 
-# 0009: Publish the Debian packages in a signed apt repository on GitHub Pages
+# 0008: Publish the Debian packages in a signed apt repository on GitHub Pages
 
 ## Context and problem
 
