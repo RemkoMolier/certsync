@@ -31,10 +31,8 @@ Chosen: option 1, because it meets the drivers best.
 
 ## Options compared
 
-### Option 2
-
-- Good: what it would give.
-- Bad: why it lost.
+- Option 2: what it would give, and why it lost.
+- Option 3: the same.
 
 ## More information
 

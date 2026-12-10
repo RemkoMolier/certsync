@@ -19,8 +19,6 @@ What every release of certsync ships, for which use cases, and where it is publi
 
 ### What a release ships
 
-- **REL-13.** All artifacts MUST be built once, from the tagged commit, by the release workflow.
-
 - **REL-3.** A release MUST ship static `certsync` binaries for Linux on amd64 and arm64, with SHA-256 checksums.
 - **REL-4.** A release MUST ship three Debian packages for each architecture, built with nFPM from those same binaries:
 
@@ -31,8 +29,9 @@ What every release of certsync ships, for which use cases, and where it is publi
   | `certsync-issuer` | the issuer at home | the issuer's systemd unit, its CSR and revoked folders, and a folder for its ACME account key and run lock | `certsync` |
 
 - **REL-5.** A release MUST ship an image of the issuer, for running it in a container.
-- **REL-6.** Each systemd unit MUST run its daemon as its own system user, with systemd's sandboxing options on.
+- **REL-6.** Each systemd unit MUST run its daemon as its own system user, with systemd's sandboxing options on. Where a daemon needs more, such as the client running reload commands for root-owned services, its package MUST grant exactly that and no more, for example with a polkit rule for the units it may reload.
 - **REL-7.** Every artifact MUST carry build provenance, such as a GitHub artifact attestation.
+- **REL-13.** All artifacts MUST be built once, from the tagged commit, by the release workflow.
 
 ### Where it is published
 

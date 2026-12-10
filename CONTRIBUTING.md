@@ -28,7 +28,7 @@ new → triage → backlog → ready → in-progress → in-review → done
         ↘ needs-information → triage
 ```
 
-A converted request goes from triage straight to done, a spike from in-progress to done once it reports, and a maintainer can close any open issue as duplicate or not-planned.
+A converted request goes from triage straight to done, a spike from in-progress to done once it reports, an epic to done when its last task is, and a maintainer can close any open issue as duplicate or not-planned.
 
 - **Low complexity** needs a problem and acceptance criteria.
 - **Medium complexity** also needs a design, written on the issue before any code.

@@ -160,7 +160,7 @@ sequenceDiagram
     client->>client: check the chain to a trusted root
     client->>client: write a new release, switch with one rename
     client->>svc: run each reload command
-  else nothing installed and no valid certificate in DNS
+  else nothing installed, no valid certificate in DNS, stand-ins on
     client->>client: install a stand-in signed by the stand-in CA
   else otherwise
     client->>client: change nothing, report any failed check
@@ -169,7 +169,7 @@ sequenceDiagram
 
 The client fetches the intermediate only after the certificate has passed the checks it can make alone, and only within SEC-7's limits, because the CA Issuers URL comes from DNS. That bounds what a forged record can trigger, but doesn't stop it; the [security model](security-model.md) explains.
 
-The stand-in lets services start on a new host before the issuer has published the real certificate. The client makes its stand-in CA on the first run and reuses it after that. A stand-in goes only where nothing is installed, and any valid certificate from DNS replaces it.
+The stand-in lets services start on a new host before the issuer has published the real certificate. Stand-ins are on by default and can be turned off ([ADR 0009](../decisions/0009-generate-certificates-if-none-available.md)). The client makes its stand-in CA when the first stand-in is needed, and reuses it after that. A stand-in goes only where nothing is installed, and any valid certificate from DNS replaces it.
 
 ## Not part of certsync
 

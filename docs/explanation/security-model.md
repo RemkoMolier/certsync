@@ -45,9 +45,9 @@ That is why nothing connects to the issuer: like every part of certsync, it only
 
 The client looks up its certificate through the host's ordinary resolver. An attacker who controls those answers can:
 
-- **Withhold or delay** the record, so renewals stall. The client keeps what it has, and its metrics file records when the installed certificate expires ([STS-5](../standards/status-and-logs.md#metrics)), so the operator's monitoring can warn in time; the example alert rules show one way. If the host's resolver validates DNSSEC and the issuer's zone is signed, an attacker off the path can't forge answers; one who controls the resolver can still withhold them.
+- **Withhold or delay** the record, so renewals stall. The client keeps what it has, and its metrics file records when the installed certificate expires ([STS-5](../standards/status-and-logs.md#metrics)), so the operator's monitoring can warn in time; the example alert rules the repository will ship show one way. If the host's resolver validates DNSSEC and the issuer's zone is signed, an attacker off the path can't forge answers; one who controls the resolver can still withhold them.
 - **Replay an older certificate.** The client ignores it, because it installs only a certificate that expires later than the live one.
-- **Make the client fetch one URL of the attacker's choosing.** A host's public key and names are public: they are in its CSR and in Certificate Transparency logs. So an attacker can make a certificate, signed by any key, that carries them and passes the checks the client makes before fetching, with any CA Issuers URL in it. The client then makes one HTTP GET to that URL: plain HTTP only, following no redirects, with a size and time limit ([SEC-7](../standards/security-review.md#what-certsync-may-write)). The chain check then rejects the certificate. Delivering the intermediate through DNS as well would remove this fetch, and is a candidate for an RFC.
+- **Make the client fetch one URL of the attacker's choosing.** A host's public key and names are public: they are in its CSR and in Certificate Transparency logs. So an attacker can make a certificate, signed by any key, that carries them and passes the checks the client makes before fetching, with any CA Issuers URL in it. The client then makes one HTTP GET to that URL per run: plain HTTP only, following no redirects, with a size and time limit, and not to loopback, link-local or private addresses ([SEC-7](../standards/security-review.md#what-certsync-may-write)). Without that last limit, the request could reach a device on the host's own network. The chain check then rejects the certificate. Delivering the intermediate through DNS as well would remove this fetch, and is a candidate for an RFC.
 
 They cannot get a bad certificate installed. The client installs a certificate from DNS only if:
 
@@ -61,13 +61,13 @@ A forged record fails at least one of these, so the client changes nothing and r
 
 ### The stand-in
 
-On a new host, a certificate with nothing installed and no valid certificate in DNS gets a stand-in at once, so its services can start, unless stand-ins are turned off ([ADR 0009](../decisions/0009-generate-certificates-if-none-available.md)). The stand-in is signed by a CA the client makes on its first run, in its config directory:
+On a new host, a certificate with nothing installed and no valid certificate in DNS gets a stand-in at once, so its services can start, unless stand-ins are turned off ([ADR 0009](../decisions/0009-generate-certificates-if-none-available.md)). The stand-in is signed by a CA the client makes in its config directory when the first stand-in is needed:
 
 - it goes only where nothing is installed, never over a real certificate;
 - its CA is never added to the host's trust store;
 - any valid certificate from DNS replaces it.
 
-A forged record therefore can't keep a new host's services from starting: an invalid record counts as no certificate.
+With stand-ins on, the default, a forged record therefore can't keep a new host's services from starting: an invalid record counts as no certificate. With stand-ins off, a withheld or forged record keeps them down until the real certificate arrives.
 
 ## Failure keeps what works
 

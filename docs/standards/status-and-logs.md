@@ -26,6 +26,7 @@ How the issuer and the client expose their status: the metrics file, the logs, a
   | `certsync_last_success_timestamp_seconds{role}` | both | when the last run ended without errors |
   | `certsync_certificate_expiry_timestamp_seconds{role,certificate}` | both | when the installed or published certificate expires |
   | `certsync_certificate_stand_in{role,certificate}` | client | 1 while a stand-in is installed, else 0 |
+  | `certsync_certificate_installed{role,certificate}` | client | 1 while a real certificate or a stand-in is in place, else 0 |
   | `certsync_csrs_skipped{role}` | issuer | CSRs skipped in the last run |
 
 ### Logs
@@ -36,7 +37,7 @@ How the issuer and the client expose their status: the metrics file, the logs, a
 ### systemd and exit status
 
 - **STS-8.** Under systemd, a daemon SHOULD set a one-line `STATUS=` after each run, through sd_notify, so `systemctl status` shows it.
-- **STS-9.** A single run of the client MUST exit with 0 unless writing a certificate or running a reload command failed, or, when started with `--fail-missing`, a certificate has nothing in place. A stand-in counts as in place. Other problems, such as a failed lookup, show in the logs and the metrics. A single run of the issuer MUST exit with 0 only when every CSR was handled, none skipped.
+- **STS-9.** A single run of the client MUST exit with 0 unless writing a certificate or running a reload command failed, or, when started with `--fail-missing`, a certificate has nothing in place. A stand-in counts as in place. Making or writing a stand-in that fails counts as writing a certificate that failed. A run that can't start, because of bad flags, a bad config or an unreadable host key, MUST exit non-zero, with 2 for a usage error. Other problems, such as a failed lookup, show in the logs and the metrics. A single run of the issuer MUST exit with 0 only when every CSR was handled, none skipped.
 
 ## Rationale
 

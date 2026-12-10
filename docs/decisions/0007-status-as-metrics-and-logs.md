@@ -27,7 +27,7 @@ Let's Encrypt [stopped its expiry emails](https://letsencrypt.org/2025/06/26/exp
 
 Chosen: option 1. The [status and logs standard](../standards/status-and-logs.md) sets the format, the metric names and the log fields.
 
-What to alert on, and when, is the operator's monitoring, not certsync's. The repository ships example alert rules, each with a runbook, as documentation.
+What to alert on, and when, is the operator's monitoring, not certsync's. The repository will ship example alert rules, each with a runbook, as documentation.
 
 ### Consequences
 

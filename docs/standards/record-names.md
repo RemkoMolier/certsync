@@ -58,7 +58,7 @@ Test vectors in `testdata/` feed the tests of both the issuer and the client, so
 
 ## References
 
-- [ADR 0003: records named by a hash](../decisions/0003-identify-each-csrs-certificate.md)
-- [ADR 0004: a PTR index by name](../decisions/0004-look-up-by-hash-and-name.md)
+- [ADR 0003: identify each CSR's certificate uniquely](../decisions/0003-identify-each-csrs-certificate.md)
+- [ADR 0004: look up certificates by hash and by domain name](../decisions/0004-look-up-by-hash-and-name.md)
 - [RFC 4398](https://www.rfc-editor.org/rfc/rfc4398), the CERT record.
 - [RFC 7929](https://www.rfc-editor.org/rfc/rfc7929), OPENPGPKEY: prior art for naming a record by a hash.
