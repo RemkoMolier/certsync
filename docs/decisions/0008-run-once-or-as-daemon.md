@@ -4,7 +4,7 @@ date: 2026-12-10
 decided-in: https://github.com/RemkoMolier/certsync/issues/2
 ---
 
-# 0008: One run by default, a daemon on request
+# 0008: Run once by default, as a daemon on request
 
 ## Context and problem
 
@@ -36,6 +36,7 @@ The interval and the jitter are settings, with their defaults in the reference d
 - Good: one-shot runs make tests, cron jobs and scripts simple.
 - Good: as a daemon, a new CSR or certificate is picked up quickly.
 - Bad: two ways to run, both to test.
+- Bad: on NFS or SMB shares, file watching doesn't see writes from other machines; there, the periodic run picks up a new CSR instead.
 
 ## Options compared
 

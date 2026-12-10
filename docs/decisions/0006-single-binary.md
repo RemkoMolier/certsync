@@ -4,7 +4,7 @@ date: 2026-12-10
 decided-in: RFC 13 in the first backlog, narrowed by https://github.com/RemkoMolier/certsync/issues/6
 ---
 
-# 0006: One binary for every role
+# 0006: Build a single binary
 
 ## Context and problem
 

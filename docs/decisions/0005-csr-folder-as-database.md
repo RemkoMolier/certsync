@@ -4,7 +4,7 @@ date: 2026-12-10
 decided-in: RFC 12 in the first backlog
 ---
 
-# 0005: The CSR folder is the issuer's database
+# 0005: Use the CSR folder as the issuer's database
 
 ## Context and problem
 
@@ -30,7 +30,7 @@ Chosen: option 1. The folder holds what the issuer should serve; the issuer's zo
 - File names only need to be unique: the issuer works out each CSR's HASH from its contents, and two files holding the same CSR count as one. Subfolders are allowed, to group CSRs.
 - Adding a file asks for a certificate; removing it retires the certificate, whose records the next run removes. Revoking is separate, through the `revoked/` folder.
 - How a file reaches the folder is outside certsync: by hand, a script, configuration management or a synced share.
-- A name is ordered only if its zone has the challenge CNAME ([ADR 0002](0002-challenges-delegated-by-cname.md)), so a CSR can't add names to what the issuer serves.
+- A name is ordered only if its zone has the challenge CNAME ([ADR 0002](0002-single-issuer-zone.md)), so a CSR can't add names to what the issuer serves.
 
 ### Consequences
 
