@@ -18,9 +18,10 @@ Services such as Postfix, Dovecot or nginx won't start, or start broken, when th
 
 ## Options considered
 
-1. By default, the client puts a certificate in place. Where nothing is installed and DNS has no valid certificate, it installs a stand-in at once: for the host's own key and the configured names, signed by a stand-in CA the client makes in its config directory when the first stand-in is needed, and reuses after that.
-2. The client waits for the real certificate, with a time-out.
-3. Nothing is installed until the real certificate arrives, and services fail until then.
+1. By default, the client puts a certificate in place. Where nothing is installed and DNS has no valid certificate, it installs a stand-in at once: a certificate for the host's own key and the configured names, self-signed with that key.
+2. As option 1, but the stand-in is signed by a local CA the client makes and keeps in its config directory.
+3. The client waits for the real certificate, with a time-out.
+4. Nothing is installed until the real certificate arrives, and services fail until then.
 
 ## Decision
 
@@ -31,7 +32,7 @@ Stand-ins are the default, and can be turned off:
 - `--no-stand-in`, or the config key `stand_in` set to false, stops the client making stand-ins, on a single run and as a daemon. That suits a host where an outage is better than a certificate clients won't trust. A stand-in already in place stays until a real certificate replaces it. With stand-ins off, a withheld or forged record keeps a new host's services from starting until the real certificate arrives.
 - `--no-missing` makes a single run exit non-zero when any certificate has nothing in place. As a daemon, it holds the client's ready signal to systemd until every certificate has something in place, so services ordered after the client wait for their certificates. A stand-in counts as in place, so with stand-ins on, it only matters when making or writing one failed; with stand-ins off, it is how a host keeps services back until the real certificates arrive.
 
-The rules that keep a stand-in from doing harm, never over a real certificate and its CA never in the host's trust store, are [SEC-8](../standards/security-review.md#what-certsync-may-write). The metric `certsync_certificate_stand_in` shows where a stand-in is in place ([STS-5](../standards/status-and-logs.md#metrics)), and a run that put one in place still exits with 0 ([STS-9](../standards/status-and-logs.md#systemd-and-exit-status)), so services that depend on the client start.
+The rules that keep a stand-in from doing harm, never over a real certificate and never in the host's trust store, are [SEC-8](../standards/security-review.md#what-certsync-may-write). The metric `certsync_certificate_stand_in` shows where a stand-in is in place ([STS-5](../standards/status-and-logs.md#metrics)), and a run that put one in place still exits with 0 ([STS-9](../standards/status-and-logs.md#systemd-and-exit-status)), so services that depend on the client start.
 
 ### Consequences
 
@@ -41,5 +42,6 @@ The rules that keep a stand-in from doing harm, never over a real certificate an
 
 ## Options compared
 
+- A local CA: a second private key on every host to guard, and a CA certificate that must never reach a trust store, for no gain on the host itself. A self-signed stand-in is what Debian's snakeoil certificate does too.
 - Waiting with a time-out: services that start after the client are held up, and the time-out is a guess.
 - Nothing until the real certificate: services fail on every new host, and need restarting by hand. It stays available as the opt-out, for hosts that prefer it.

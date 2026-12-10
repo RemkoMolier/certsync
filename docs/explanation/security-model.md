@@ -61,10 +61,10 @@ A forged record fails at least one of these, so the client changes nothing and r
 
 ### The stand-in
 
-On a new host, a certificate with nothing installed and no valid certificate in DNS gets a stand-in at once, so its services can start, unless stand-ins are turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). The stand-in is signed by a CA the client makes in its config directory when the first stand-in is needed:
+On a new host, a certificate with nothing installed and no valid certificate in DNS gets a stand-in at once, so its services can start, unless stand-ins are turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). The stand-in is self-signed with the host's own key, much as Debian's snakeoil certificate is, so it needs no other key:
 
 - it goes only where nothing is installed, never over a real certificate;
-- its CA is never added to the host's trust store;
+- it is never added to the host's trust store;
 - any valid certificate from DNS replaces it.
 
 With stand-ins on, the default, a forged record therefore can't keep a new host's services from starting: an invalid record counts as no certificate. With stand-ins off, a withheld or forged record keeps them down until the real certificate arrives.

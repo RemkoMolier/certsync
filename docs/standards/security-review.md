@@ -25,7 +25,7 @@ What every change is reviewed for, by people and by functions, on top of the def
 - **SEC-5.** The issuer MUST write only to its own zone, and only TXT, CERT and PTR records.
 - **SEC-6.** The client MUST NOT install a certificate from DNS unless it holds the host's key and exactly the configured names, is valid now, chains to a trusted root, and expires later than the live certificate or replaces a stand-in. An answer with more than one CERT record MUST be refused.
 - **SEC-7.** The client MUST check a certificate's key, names and validity before it fetches anything the certificate points to, such as its CA Issuers URL. It MUST fetch that over plain HTTP only, as CA Issuers URLs are, following no redirects, with a size and time limit, and SHOULD NOT fetch from loopback, link-local or private addresses. That bounds a forged certificate to one small request per certificate per run; it doesn't prevent it.
-- **SEC-8.** The client MUST install a stand-in only where nothing is installed and DNS has no valid certificate, MUST NOT put one over a real certificate, and MUST NOT add the stand-in CA to the host's trust store.
+- **SEC-8.** The client MUST install a stand-in only where nothing is installed and DNS has no valid certificate, MUST NOT put one over a real certificate, and MUST NOT add a stand-in to the host's trust store. A stand-in MUST be self-signed with the host's own key.
 - **SEC-9.** A failure MUST leave the last working state in place: no partial install, and no removed record that still matches a CSR, unless its key was revoked.
 - **SEC-10.** The docs MUST say that write access to the issuer's CSR folder authorises issuing for every delegated name, so only trusted parties may have it.
 

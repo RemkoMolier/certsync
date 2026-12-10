@@ -61,7 +61,7 @@ flowchart TB
   end
   subgraph edge["Each edge host"]
     client["certsync client<br/>[Go binary]<br/>resolves, verifies, installs"]
-    config[("config directory<br/>[files]<br/>client.json, client.d/,<br/>host key, stand-in CA")]
+    config[("config directory<br/>[files]<br/>client.json, client.d/,<br/>host key")]
     live[("certificate folders<br/>[files]<br/>releases, switched by rename")]
     resolver["host resolver"]
   end
@@ -85,7 +85,7 @@ flowchart TB
 | --- | --- | --- |
 | Issuer | the ACME account key, the zone's update key, the CSR and revoked folders | Let's Encrypt, the zone's primary server, the domains' authoritative servers (read only) |
 | Issuer's zone | challenge TXT records, one CERT record per certificate, the PTR indexes by key and by name | nobody; it answers queries |
-| Client | the host's private key, its config, the stand-in CA | the host's resolver, the CA Issuers URL of a certificate that passed its first checks, local services |
+| Client | the host's private key and its config | the host's resolver, the CA Issuers URL of a certificate that passed its first checks, local services |
 
 Both the issuer and the client run once by default and exit, which suits cron jobs, tests and scripts. With `--daemon` they keep running: the issuer acts within a minute of a change in its CSR folder, and both run again periodically, with some jitter; the defaults are in the reference docs.
 
@@ -162,7 +162,7 @@ sequenceDiagram
     client->>client: write a new release, switch with one rename
     client->>svc: run each reload command
   else nothing installed, no valid certificate in DNS, stand-ins on
-    client->>client: install a stand-in signed by the stand-in CA
+    client->>client: install a self-signed stand-in
   else otherwise
     client->>client: change nothing, report any failed check
   end
@@ -170,7 +170,7 @@ sequenceDiagram
 
 The client fetches the intermediate only after the certificate has passed the checks it can make alone, and only within SEC-7's limits, because the CA Issuers URL comes from DNS. That bounds what a forged record can trigger, but doesn't stop it; the [security model](security-model.md) explains.
 
-The stand-in lets services start on a new host before the issuer has published the real certificate. Stand-ins are on by default and can be turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). The client makes its stand-in CA when the first stand-in is needed, and reuses it after that. A stand-in goes only where nothing is installed, and any valid certificate from DNS replaces it.
+The stand-in lets services start on a new host before the issuer has published the real certificate. Stand-ins are on by default and can be turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). A stand-in is self-signed with the host's own key. A stand-in goes only where nothing is installed, and any valid certificate from DNS replaces it.
 
 ## Not part of certsync
 
