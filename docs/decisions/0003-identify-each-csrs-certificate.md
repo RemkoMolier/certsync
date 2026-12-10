@@ -30,7 +30,7 @@ Chosen: option 1. HASH is SHA-256 over the DER-encoded public key followed by th
 
 - Good: the client needs only its key and its config to find its certificate.
 - Good: two hosts with the same names get separate certificates and records.
-- Bad: a person can't read which certificate a record holds from its name. [ADR 0004](0004-look-up-by-hash-and-name.md) adds a lookup by name.
+- Bad: a person can't read which certificate a record holds from its name. [ADR 0004](0004-look-up-by-key-certificate-and-name.md) adds lookups by key and by name.
 - Bad: both sides must follow the normalisation exactly, so shared test vectors are required.
 
 ## Options compared

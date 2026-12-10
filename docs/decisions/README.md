@@ -11,7 +11,7 @@ The first ADRs and standards were settled with the maintainer in the initial des
 | [0001](0001-deliver-certificates-through-dns.md) | Deliver certificates to clients through DNS | accepted |
 | [0002](0002-single-issuer-zone.md) | Delegate certificates and ACME challenges to a single issuer zone | accepted |
 | [0003](0003-identify-each-csrs-certificate.md) | Identify each CSR's certificate uniquely | accepted |
-| [0004](0004-look-up-by-hash-and-name.md) | Look up certificates by hash and by domain name | accepted |
+| [0004](0004-look-up-by-key-certificate-and-name.md) | Look up certificates by key, by certificate and by domain name | accepted |
 | [0005](0005-csr-folder-as-database.md) | Use the CSR folder as the issuer's database | accepted |
 | [0006](0006-single-binary.md) | Build a single binary | accepted |
 | [0007](0007-status-as-metrics-and-logs.md) | Expose status as metrics in a file and as structured logs | accepted |

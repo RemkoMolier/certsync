@@ -34,6 +34,7 @@ ZONE below is the issuer's zone, such as `_certsync.example.net`.
 ### The index
 
 - **RN-9.** For each name of each published certificate, the issuer MUST keep one PTR record at `NAME.idx.ZONE` pointing to `HASH.cert.ZONE`. A wildcard's `*` label MUST be written `_wildcard` there.
+- **RN-11.** For each published certificate, the issuer MUST keep one PTR record at `KEYHASH.key.ZONE` pointing to `HASH.cert.ZONE`. KEYHASH MUST be the first 16 bytes of SHA-256 over the certificate's public key, as DER-encoded SubjectPublicKeyInfo, as 32 lowercase hexadecimal characters: the first half of the key's fingerprint in the `revoked/` folder.
 
 ### Limits
 
@@ -59,6 +60,6 @@ Test vectors in `testdata/` feed the tests of both the issuer and the client, so
 ## References
 
 - [ADR 0003: identify each CSR's certificate uniquely](../decisions/0003-identify-each-csrs-certificate.md)
-- [ADR 0004: look up certificates by hash and by domain name](../decisions/0004-look-up-by-hash-and-name.md)
+- [ADR 0004: look up certificates by key, by certificate and by domain name](../decisions/0004-look-up-by-key-certificate-and-name.md)
 - [RFC 4398](https://www.rfc-editor.org/rfc/rfc4398), the CERT record.
 - [RFC 7929](https://www.rfc-editor.org/rfc/rfc7929), OPENPGPKEY: prior art for naming a record by a hash.

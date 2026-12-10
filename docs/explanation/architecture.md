@@ -84,7 +84,7 @@ flowchart TB
 | Part | Holds | Talks to |
 | --- | --- | --- |
 | Issuer | the ACME account key, the zone's update key, the CSR and revoked folders | Let's Encrypt, the zone's primary server, the domains' authoritative servers (read only) |
-| Issuer's zone | challenge TXT records, one CERT record per certificate, the PTR index | nobody; it answers queries |
+| Issuer's zone | challenge TXT records, one CERT record per certificate, the PTR indexes by key and by name | nobody; it answers queries |
 | Client | the host's private key, its config, the stand-in CA | the host's resolver, the CA Issuers URL of a certificate that passed its first checks, local services |
 
 Both the issuer and the client run once by default and exit, which suits cron jobs, tests and scripts. With `--daemon` they keep running: the issuer acts within a minute of a change in its CSR folder, and both run again periodically, with some jitter; the defaults are in the reference docs.
@@ -97,6 +97,7 @@ Both the issuer and the client run once by default and exit, which suits cron jo
 | `NAME.challenge.ZONE` | TXT, only during an order | issuer | Let's Encrypt |
 | `HASH.cert.ZONE` | one CERT record with the certificate | issuer | client |
 | `NAME.idx.ZONE` | PTR to each `HASH.cert.ZONE` holding NAME | issuer | people, monitoring |
+| `KEYHASH.key.ZONE` | PTR to each `HASH.cert.ZONE` for that key | issuer | people, monitoring, revocation |
 
 HASH comes from the CSR's public key and its names, so the issuer and the client work it out alike, and two hosts asking for the same names with different keys get records of their own. The [record names standard](../standards/record-names.md) gives the exact rules.
 
