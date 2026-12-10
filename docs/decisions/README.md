@@ -17,3 +17,5 @@ A decision is proposed and discussed as an RFC issue first. Only an accepted one
 | [0009](0009-one-binary-three-packages.md) | One binary, three Debian packages and a container image | accepted |
 | [0010](0010-status-files-and-alerts.md) | Report status in files, and alert on stuck renewals | accepted |
 | [0011](0011-apt-repository-on-github-pages.md) | Publish the Debian packages in a signed apt repository on GitHub Pages | accepted |
+| [0012](0012-run-once-and-stand-in.md) | Run once by default, and put a stand-in certificate in place on first start | accepted |
+| [0013](0013-dnscontrol-marks-names.md) | DNSControl marks the names certsync serves | accepted |
