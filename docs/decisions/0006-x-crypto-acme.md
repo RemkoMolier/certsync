@@ -12,7 +12,7 @@ The issuer needs an ACME client to order, renew and revoke certificates. Which l
 
 ## Decision drivers
 
-- certsync writes its own DNS records: challenge TXT values, but also CERT and PTR, through one libdns destination.
+- certsync writes its own DNS records: challenge TXT values, but also CERT and PTR, into its zone through libdns.
 - Few dependencies, with permissive licences.
 - Control over each step: placing a challenge, waiting for every authoritative server, then asking for validation.
 
@@ -36,4 +36,4 @@ Chosen: option 1. lego's DNS providers only place and remove challenge TXT recor
 
 ## More information
 
-- [ADR 0005](0005-one-libdns-destination.md)
+- [ADR 0005](0005-write-through-libdns.md)
