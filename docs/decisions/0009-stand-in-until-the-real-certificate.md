@@ -4,7 +4,7 @@ date: 2026-12-10
 decided-in: https://github.com/RemkoMolier/certsync/issues/2
 ---
 
-# 0009: Generate certificates if none are available
+# 0009: Install a stand-in certificate until the real one arrives
 
 ## Context and problem
 

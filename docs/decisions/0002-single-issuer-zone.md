@@ -4,7 +4,7 @@ date: 2026-12-10
 decided-in: the initial design, before the RFC process (see the README), and https://github.com/RemkoMolier/certsync/issues/3 for who sets up the CNAMEs
 ---
 
-# 0002: Delegate certificates and ACME challenges to a single issuer zone
+# 0002: Publish certificates and answer challenges in a single issuer zone
 
 ## Context and problem
 

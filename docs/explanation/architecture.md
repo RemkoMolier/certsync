@@ -170,7 +170,7 @@ sequenceDiagram
 
 The client fetches the intermediate only after the certificate has passed the checks it can make alone, and only within SEC-7's limits, because the CA Issuers URL comes from DNS. That bounds what a forged record can trigger, but doesn't stop it; the [security model](security-model.md) explains.
 
-The stand-in lets services start on a new host before the issuer has published the real certificate. Stand-ins are on by default and can be turned off ([ADR 0009](../decisions/0009-generate-certificates-if-none-available.md)). The client makes its stand-in CA when the first stand-in is needed, and reuses it after that. A stand-in goes only where nothing is installed, and any valid certificate from DNS replaces it.
+The stand-in lets services start on a new host before the issuer has published the real certificate. Stand-ins are on by default and can be turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). The client makes its stand-in CA when the first stand-in is needed, and reuses it after that. A stand-in goes only where nothing is installed, and any valid certificate from DNS replaces it.
 
 ## Not part of certsync
 
