@@ -15,7 +15,7 @@ How commit messages are written, for people and agents alike, and the trailers a
 - **COM-1.** Every commit message MUST follow [Conventional Commits 1.0](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope): summary`, where the scope is optional.
 - **COM-2.** The type MUST be one of `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci` or `chore`.
 - **COM-3.** A breaking change MUST say so with `!` after the type or scope, and with a `BREAKING CHANGE:` footer.
-- **COM-4.** The summary MUST be in the imperative, in lower case, without a full stop, and SHOULD stay under 72 characters.
+- **COM-4.** The summary MUST be in the imperative, start with a lower-case letter, and end without a full stop, and SHOULD stay under 72 characters. Names such as `AGENTS.md` or `CI` keep their case.
 - **COM-5.** The body SHOULD say why the change is made; the diff already shows what.
 - **COM-6.** A commit MUST NOT contain secrets, generated binaries or unrelated changes.
 - **COM-7.** A Red commit, holding only a failing test, SHOULD use the type `test` and say which criterion it covers.
@@ -25,11 +25,17 @@ How commit messages are written, for people and agents alike, and the trailers a
 - **COM-8.** Every commit an agent makes MUST end with these two trailers, naming the agent and model, and the session that made it:
 
   ```text
-  Assisted-by: claude-code/claude-opus-5-5
-  Agent-Session: https://claude.ai/code/session_…
+  Assisted-by: AGENT/MODEL
+  Agent-Session: SESSION-ID-OR-LINK
   ```
 
+  For example, `Assisted-by: claude-code/claude-opus-5-5`.
+
 - **COM-9.** An agent MUST NOT add `Signed-off-by` or any other human's sign-off. Only a person can certify their own contribution.
+
+### Merging
+
+- **COM-10.** A pull request MUST merge by squash or rebase, never with a merge commit, so that every commit on `main` follows these rules. A pull request's title MUST follow COM-1 to COM-4, since a squash merge turns it into the commit message.
 
 ## Rationale
 

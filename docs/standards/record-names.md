@@ -45,7 +45,7 @@ Hashing the key with the names gives each host's certificate a name of its own, 
 
 ## Examples
 
-A CSR for `www.example.org`, `Example.org` and `example.org` hashes the key, then:
+For a CSR for `www.example.org`, `Example.org` and `example.org`, the hash input is the public key followed by these names:
 
 ```text
 example.org

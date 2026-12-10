@@ -14,7 +14,7 @@ Every pull request needs an issue that states the problem it solves. Pick the ki
 | Epic | A goal too big for one change | Done when all its tasks are done |
 | Task | One concern, small enough for one change | A merged pull request |
 
-If you are not sure, open a request. Nobody implements a request directly.
+If you are not sure, open a request. Nobody implements a request directly. Dependabot's update pull requests are the one exception to "an issue first".
 
 A task is small enough when it covers one concern, fits in one change, can be reviewed in one sitting, and has acceptance criteria that can be written as tests before any code exists. Acceptance criteria use [EARS](docs/standards/issue-fields.md#acceptance-criteria).
 
@@ -28,6 +28,8 @@ new → triage → backlog → ready → in-progress → in-review → done
         ↘ needs-information → triage
 ```
 
+A converted request goes from triage straight to done, a spike from in-progress to done once it reports, and a maintainer can close any open issue as duplicate or not-planned.
+
 - **Low complexity** needs a problem and acceptance criteria.
 - **Medium complexity** also needs a design, written on the issue before any code.
 - **High complexity** needs that design approved by a maintainer, shown by the `design/approved` label, before the issue becomes ready.
@@ -38,10 +40,10 @@ Only `status/ready` issues are picked up. Blocked is not a state: an issue with 
 
 1. **One task, one branch, one pull request.** Tasks share a change only when they cannot work apart.
 2. **Open it as a draft** and link the issue it closes.
-3. **Tests first.** Turn the acceptance criteria into a list of tests. Write one test, see it fail for the expected reason, and commit that failing test before the code that makes it pass. Repeat until the list is empty.
-4. **Keep it small.** About 100 changed lines is normal. Near 1,000, split the change or agree it with a maintainer first.
+3. **Tests first.** Turn the acceptance criteria into a list of tests, then work through it one failing test at a time ([DOD-4](docs/standards/definition-of-done.md#rules)).
+4. **Keep it small** ([DOD-8](docs/standards/definition-of-done.md#rules)).
 5. **Commit** with [Conventional Commits](docs/standards/commits.md).
-6. **Say what you could not verify** in the pull request template's section for it.
+6. **Say what you could not verify** in the pull request template's section for it ([DOD-9](docs/standards/definition-of-done.md#rules)).
 7. **Run `make check`** until it passes. CI runs the same command.
 
 A change merges once its review passes and the check is green. Only a change with low complexity and low impact may merge without a maintainer; everything else waits for one.
@@ -54,7 +56,11 @@ Review comments use [Conventional Comments](https://conventionalcomments.org/): 
 make check
 ```
 
-It runs gofmt, go vet, staticcheck, govulncheck, the tests, a licence check on every dependency, a Markdown lint, a link check, and a check that the README's diagram matches its source. You need Go and Node.js; the tools themselves are fetched at pinned versions.
+It runs gofmt, go vet, staticcheck, govulncheck, the tests, a licence check on every dependency, a Markdown lint, a link check, and a check that the README's diagram matches its source. You need Go 1.27 or later and Node.js; the tools themselves are fetched at pinned versions.
+
+## Branch protection
+
+`main` takes changes only through pull requests that pass `check` and have every conversation resolved, and merge by squash or rebase. The rules live in [.github/rulesets/main.json](.github/rulesets/main.json). The file does nothing by itself: an admin imports it under Settings → Rules → Rulesets, and imports it again after every change to it.
 
 ## Definition of done
 

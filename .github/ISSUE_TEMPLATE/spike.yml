@@ -19,4 +19,4 @@ body:
   - type: markdown
     attributes:
       value: |
-        A spike stops at its appetite and reports what it found and what it would need to go on. The default is two hours of wall-clock time; a larger appetite goes in the bot's comment.
+        A spike stops at its appetite and reports what it found and what it would need to go on. The default is two hours of wall-clock time and 25 USD of model cost, whichever runs out first; a larger appetite goes in the bot's comment.
