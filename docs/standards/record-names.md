@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: ["internal/**", "cmd/**", "testdata/**", "contrib/dnscontrol/**"]
-decided-in: docs/decisions/0003-identify-each-csrs-certificate.md
+decided-in: docs/decisions/0003-identify-each-csrs-certificate.md; RN-11 from https://github.com/RemkoMolier/certsync/issues/8
 ---
 
 # Record names and the hash input

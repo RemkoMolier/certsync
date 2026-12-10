@@ -10,6 +10,7 @@ certsync moves only public data, keeps each secret in one place, and makes the c
 | Challenge TXT value | issuer | issuer's zone | no, and gone after the order |
 | Certificate | issuer | issuer's zone, then edge host | no: certificates are public, and every one is in Certificate Transparency logs anyway |
 | Intermediate certificate | the certificate's CA Issuers URL, over plain HTTP | edge host | no |
+| PTR indexes, by name and by key | issuer | issuer's zone | no: they list what Certificate Transparency logs already show, where certificates can be searched by name and by key |
 
 No private key and no credential travels. A host's private key never leaves the host.
 
@@ -61,9 +62,11 @@ A forged record fails at least one of these, so the client changes nothing and r
 
 ### The stand-in
 
-On a new host, a certificate with nothing installed and no valid certificate in DNS gets a stand-in at once, so its services can start, unless stand-ins are turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). The stand-in is self-signed with the host's own key, much as Debian's snakeoil certificate is, so it needs no other key:
+On a new host, a certificate with nothing installed and no valid certificate in DNS gets a stand-in at once, so its services can start, unless stand-ins are turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). The stand-in is self-signed, as Debian's snakeoil certificate is, but with the host's existing key, so it needs no key of its own:
 
 - it goes only where nothing is installed, never over a real certificate;
+- it is not a CA certificate, so even a user who trusts it by hand trusts nothing else;
+- the client knows it by being self-signed with the host's key, and never takes it for a real certificate;
 - it is never added to the host's trust store;
 - any valid certificate from DNS replaces it.
 

@@ -97,7 +97,7 @@ Both the issuer and the client run once by default and exit, which suits cron jo
 | `NAME.challenge.ZONE` | TXT, only during an order | issuer | Let's Encrypt |
 | `HASH.cert.ZONE` | one CERT record with the certificate | issuer | client |
 | `NAME.idx.ZONE` | PTR to each `HASH.cert.ZONE` holding NAME | issuer | people, monitoring |
-| `KEYHASH.key.ZONE` | PTR to each `HASH.cert.ZONE` for that key | issuer | people, monitoring, revocation |
+| `KEYHASH.key.ZONE` | PTR to each `HASH.cert.ZONE` for that key | issuer | people, monitoring |
 
 HASH comes from the CSR's public key and its names, so the issuer and the client work it out alike, and two hosts asking for the same names with different keys get records of their own. The [record names standard](../standards/record-names.md) gives the exact rules.
 
@@ -134,7 +134,7 @@ sequenceDiagram
   le->>zone: TXT at NAME.challenge.ZONE
   le-->>issuer: certificate
   issuer->>zone: remove its TXT values
-  issuer->>zone: CERT at HASH.cert.ZONE, PTR at NAME.idx.ZONE
+  issuer->>zone: CERT at HASH.cert.ZONE, PTRs at NAME.idx.ZONE and KEYHASH.key.ZONE
 ```
 
 A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, so the zone itself is the issuer's state.
