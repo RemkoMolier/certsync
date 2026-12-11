@@ -8,7 +8,7 @@ decided-in: https://github.com/RemkoMolier/certsync/issues/7; STS-9's --no-missi
 
 ## Scope
 
-How the issuer and the client expose their status: the metrics file, the logs, and systemd's status line. Which alerts to raise is the operator's choice; the example rules in `contrib/prometheus/` follow these names.
+How the issuer and the client expose their status: the metrics file, the logs, and systemd's status line and ready signal. Which alerts to raise is the operator's choice; the example rules in `contrib/prometheus/` follow these names.
 
 ## Rules
 
@@ -38,7 +38,7 @@ How the issuer and the client expose their status: the metrics file, the logs, a
 
 - **STS-8.** Under systemd, a daemon SHOULD set a one-line `STATUS=` after each run, through sd_notify, so `systemctl status` shows it.
 - **STS-9.** A single run of the client MUST exit with 0 unless writing a certificate or running a reload command failed, or, when started with `--no-missing`, a certificate has nothing in place. A stand-in counts as in place. Making or writing a stand-in that fails counts as writing a certificate that failed. A run that can't start, because of bad flags, a bad config or an unreadable host key, MUST exit non-zero, with 2 for a usage error. Other problems, such as a failed lookup, show in the logs and the metrics. A single run of the issuer MUST exit with 0 only when every CSR was handled, none skipped.
-- **STS-10.** As a daemon under systemd, the client MUST send `READY=1` after its first pass, or, with `--no-missing`, only once every certificate has something in place. While it holds `READY=1` back, it MUST send `EXTEND_TIMEOUT_USEC` on each pass, covering more than the time to its next pass, so systemd's start time-out doesn't stop it.
+- **STS-10.** As a daemon under systemd, the client MUST send `READY=1` after its first pass, or, with `--no-missing`, only once every certificate has something in place. While it holds `READY=1` back, it MUST send `EXTEND_TIMEOUT_USEC` at the start of each pass, the first included, each time for longer than a pass can take plus the interval and the largest jitter, so systemd's start time-out doesn't stop it.
 
 ## Rationale
 

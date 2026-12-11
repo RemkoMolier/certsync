@@ -15,4 +15,4 @@ The first ADRs and standards were settled with the maintainer in the initial des
 | [Record names and the hash input](record-names.md) | code that names records |
 | [Dependencies](dependencies.md) | every library certsync uses, and `go.mod` |
 | [Releases](releases.md) | what every release ships, and where |
-| [Status and logs](status-and-logs.md) | the metrics file, the logs and the exit status |
+| [Status and logs](status-and-logs.md) | the metrics file, the logs, the exit status and systemd's ready signal |

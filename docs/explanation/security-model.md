@@ -10,7 +10,7 @@ certsync moves only public data, keeps each secret in one place, and makes the c
 | Challenge TXT value | issuer | issuer's zone | no, and gone after the order |
 | Certificate | issuer | issuer's zone, then edge host | no: certificates are public, and every one is in Certificate Transparency logs anyway |
 | Intermediate certificate | the certificate's CA Issuers URL, over plain HTTP | edge host | no |
-| PTR indexes, by name and by key | issuer | issuer's zone | no: they list what Certificate Transparency logs already show, where certificates can be searched by name and by key |
+| PTR indexes, by name and by key | issuer | issuer's zone | no: they list what Certificate Transparency logs already show, and CT search services such as crt.sh find certificates by name and by key |
 
 No private key and no credential travels. A host's private key never leaves the host.
 
@@ -66,7 +66,7 @@ On a new host, a certificate with nothing installed and no valid certificate in 
 
 - it goes only where nothing is installed, never over a real certificate;
 - it is not a CA certificate, so even a user who trusts it by hand trusts nothing else;
-- the client knows it by being self-signed with the host's key, and never takes it for a real certificate;
+- the client treats any self-signed certificate in place as a stand-in, even one made with an earlier key, and never takes it for a real certificate;
 - it is never added to the host's trust store;
 - any valid certificate from DNS replaces it.
 

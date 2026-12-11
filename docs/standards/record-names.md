@@ -61,5 +61,6 @@ Test vectors in `testdata/` feed the tests of both the issuer and the client, so
 
 - [ADR 0003: identify each CSR's certificate uniquely](../decisions/0003-identify-each-csrs-certificate.md)
 - [ADR 0004: look up certificates by key, by certificate and by domain name](../decisions/0004-look-up-by-key-certificate-and-name.md)
+- [RFC #8](https://github.com/RemkoMolier/certsync/issues/8), which added RN-11.
 - [RFC 4398](https://www.rfc-editor.org/rfc/rfc4398), the CERT record.
 - [RFC 7929](https://www.rfc-editor.org/rfc/rfc7929), OPENPGPKEY: prior art for naming a record by a hash.

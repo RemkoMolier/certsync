@@ -39,7 +39,7 @@ The rules that keep a stand-in from doing harm, never over a real certificate an
 - Good: services start on a new host straight away, and keep their configured paths when the real certificate arrives.
 - Bad: until then, mail apps and browsers warn about the certificate.
 - Bad: mail servers that send without checking certificates still deliver, and DANE records of type 3 1 1 still match, since the stand-in uses the host's key. Senders that enforce MTA-STS, or DANE records pinning the CA (type 2), defer mail to the host until the real certificate is in place.
-- Bad: with stand-ins off and `--no-missing`, a client running as a daemon holds up boot and `systemctl start` until every certificate is in place, which can take days. Services wait only if their units are ordered `After=` the client and `Wants=` or `Requires=` it.
+- Bad: with stand-ins off and `--no-missing`, a client running as a daemon holds up boot, `systemctl start` and `systemctl restart`, a package upgrade's restart included, until every certificate is in place, which can take days. Only services ordered `After=` the client wait; `Wants=` or `Requires=` also makes starting such a service start the client.
 
 ## Options compared
 
