@@ -79,7 +79,7 @@ With stand-ins on, the default, a forged record therefore can't keep a new host'
 
 ## Revocation
 
-Deleting a CSR only retires its certificate. To revoke, a key's fingerprint goes into the issuer's `revoked/` folder. The issuer then revokes every certificate it published for that key, which the key index in DNS also lists ([ADR 0004](../decisions/0004-look-up-by-key-certificate-and-name.md)), removes their records, and refuses that key in later CSRs.
+Deleting a CSR only retires its certificate. To revoke a key, it goes on the issuer's revocation list, the `revoked/` folder. The issuer then revokes every certificate it published for that key, which the key index in DNS also lists ([ADR 0004](../decisions/0004-look-up-by-key-certificate-and-name.md)), removes their records, and refuses that key in later CSRs.
 
 ## What certsync does not protect against
 

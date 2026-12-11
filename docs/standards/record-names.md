@@ -34,7 +34,7 @@ ZONE below is the issuer's zone, such as `_certsync.example.net`.
 ### The index
 
 - **RN-9.** For each name of each published certificate, the issuer MUST keep one PTR record at `NAME.idx.ZONE` pointing to `HASH.cert.ZONE`. A wildcard's `*` label MUST be written `_wildcard` there.
-- **RN-11.** For each published certificate, the issuer MUST keep one PTR record at `KEYHASH.key.ZONE` pointing to `HASH.cert.ZONE`. KEYHASH MUST be the first 16 bytes of SHA-256 over the certificate's public key, as DER-encoded SubjectPublicKeyInfo, as 32 lowercase hexadecimal characters: the first half of the key's fingerprint in the `revoked/` folder.
+- **RN-11.** For each published certificate, the issuer MUST keep one PTR record at `KEYHASH.key.ZONE` pointing to `HASH.cert.ZONE`. KEYHASH MUST be the first 16 bytes of SHA-256 over the certificate's public key, as DER-encoded SubjectPublicKeyInfo, as 32 lowercase hexadecimal characters.
 
 ### Limits
 
