@@ -37,7 +37,7 @@ What every change is reviewed for, by people and by functions, on top of the def
 
 - **SEC-11.** TLS and certificate verification MUST NOT be turned off, outside the test lab's own CA.
 - **SEC-12.** Commands from config, such as reload commands, MUST run without a shell, as a program and its arguments.
-- **SEC-13.** Every dependency's licence MUST be one of MIT, BSD, ISC, Apache-2.0 or MPL-2.0.
+- **SEC-13.** Every dependency's licence MUST be one of MIT, BSD-2-Clause, BSD-3-Clause, ISC, Apache-2.0 or MPL-2.0, the list `make check` enforces.
 - **SEC-14.** CI actions MUST be pinned to a full commit hash, and tools run through a package launcher, such as `go run` or `npx`, MUST be pinned to an exact version.
 - **SEC-15.** CI tokens MUST have the least permissions the job needs, with read-only contents by default.
 - **SEC-16.** The repository MUST NOT contain invisible Unicode (tag, bidirectional or zero-width characters), minified code or binaries.
