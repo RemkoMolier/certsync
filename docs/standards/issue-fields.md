@@ -45,7 +45,7 @@ Complexity decides how much design an issue needs. Impact says how much breaks, 
 | discussion | An RFC being discussed, for as long as useful | Accepted and recorded: done. Rejected: not-planned |
 | ready | Holds what its complexity needs | Picked up with no open blocker: in-progress |
 | in-progress | Being worked on | A task's change passes review and the check: in-review. A spike's findings are reported: done. An epic's last task is done: done |
-| in-review | A task's change waits for a maintainer or auto-merge | Merged: done. A blocking comment: in-progress |
+| in-review | A task's change waits for the maintainer to merge it, or for auto-merge the maintainer turned on | Merged: done. A blocking comment: in-progress |
 | done | Merged, reported, recorded or converted | Closed |
 | not-planned | Rejected or won't do | Closed |
 | duplicate | Covered by another issue, which it links | Closed |

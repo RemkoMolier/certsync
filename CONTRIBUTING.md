@@ -46,7 +46,7 @@ Only `status/ready` issues are picked up. Blocked is not a state: an issue with 
 6. **Say what you could not verify** in the pull request template's section for it ([DOD-9](docs/standards/definition-of-done.md#rules)).
 7. **Run `make check`** until it passes. CI runs the same command.
 
-A change merges once its review passes and the check is green. Only a change with low complexity and low impact may merge without a maintainer; everything else waits for one.
+A change merges once its review passes and the check is green, and only the maintainer merges it. For a change with low complexity and low impact, the maintainer may turn on auto-merge instead of waiting; agents never merge or turn on auto-merge.
 
 Review comments use [Conventional Comments](https://conventionalcomments.org/): an `issue` blocks, and a `question` blocks until it is answered. Suggestions, nitpicks and notes don't block.
 
@@ -60,7 +60,7 @@ It runs gofmt, go vet, staticcheck, govulncheck, the tests, a licence check on e
 
 ## Branch protection
 
-`main` takes changes only through pull requests that pass `check` and have every conversation resolved, and merge by squash or rebase. The rules live in [.github/rulesets/main.json](.github/rulesets/main.json). The file does nothing by itself: an admin imports it under Settings → Rules → Rulesets, and imports it again after every change to it.
+`main` takes changes only through pull requests that pass `check` against the latest `main` and have every conversation resolved, and merge by squash or rebase. No approval is required while agents push from the maintainer's own account, since GitHub lets nobody approve their own pull request; merging is the maintainer's act instead. A squash merge takes the pull request's title and description as its commit message, so an agent's trailers at the end of the description reach `main` ([COM-11](docs/standards/commits.md#merging)); an admin sets that under Settings → General → Pull Requests. The rules live in [.github/rulesets/main.json](.github/rulesets/main.json). The file does nothing by itself: an admin imports it under Settings → Rules → Rulesets, and imports it again after every change to it.
 
 ## Definition of done
 
