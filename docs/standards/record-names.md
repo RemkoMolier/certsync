@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: ["internal/**", "cmd/**", "testdata/**", "contrib/dnscontrol/**"]
-decided-in: docs/decisions/0003-identify-each-csrs-certificate.md; RN-11 from https://github.com/RemkoMolier/certsync/issues/8; RN-12 to RN-15 from https://github.com/RemkoMolier/certsync/issues/14
+decided-in: docs/decisions/0003-identify-each-csrs-certificate.md; RN-11 from https://github.com/RemkoMolier/certsync/issues/8; RN-12 to RN-15 from https://github.com/RemkoMolier/certsync/issues/14; RN-1's host names and RN-13's chain walk from the maintainer's review of https://github.com/RemkoMolier/certsync/pull/12
 ---
 
 # Record names and the hash input
@@ -71,7 +71,7 @@ Test vectors in `testdata/` feed the tests of both the issuer and the client, so
 - [ADR 0001: deliver certificates to clients through DNS](../decisions/0001-deliver-certificates-through-dns.md)
 - [ADR 0003: identify each CSR's certificate uniquely](../decisions/0003-identify-each-csrs-certificate.md)
 - [ADR 0004: look up certificates by key, by certificate and by domain name](../decisions/0004-look-up-by-key-certificate-and-name.md)
-- [RFC #8](https://github.com/RemkoMolier/certsync/issues/8), which added RN-11, and [RFC #14](https://github.com/RemkoMolier/certsync/issues/14), which added RN-12 to RN-15.
+- [RFC #8](https://github.com/RemkoMolier/certsync/issues/8), which added RN-11, [RFC #14](https://github.com/RemkoMolier/certsync/issues/14), which added RN-12 to RN-15, and the maintainer's review of [#12](https://github.com/RemkoMolier/certsync/pull/12), for RN-1's host names and RN-13's chain walk.
 - [RFC 4398](https://www.rfc-editor.org/rfc/rfc4398), the CERT record.
 - [RFC 5280, section 4.2.1.1](https://www.rfc-editor.org/rfc/rfc5280#section-4.2.1.1), the Authority Key Identifier.
 - [RFC 7929](https://www.rfc-editor.org/rfc/rfc7929), OPENPGPKEY: prior art for naming a record by a hash.
