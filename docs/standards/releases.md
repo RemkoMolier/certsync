@@ -29,7 +29,7 @@ What every release of certsync ships, for which use cases, and where it is publi
   | `certsync-issuer` | the issuer at home | the issuer's systemd unit, its CSR and revoked folders, and a folder for its ACME account key and run lock | `certsync` |
 
 - **REL-5.** A release MUST ship an image of the issuer, for running it in a container.
-- **REL-6.** Each systemd unit MUST run its daemon as its own system user, with systemd's sandboxing options on. Where a daemon needs more, such as the client running reload commands for root-owned services, its package MUST grant exactly that and no more: for the client, only reloading or restarting the units the administrator lists, for example with a polkit rule for those units and those actions. The client's user MUST NOT be able to write that grant, the units, any program a reload command runs, or the client's config.
+- **REL-6.** Each systemd unit MUST run its daemon as its own system user, with systemd's sandboxing options on. Where a daemon needs more, such as the client running reload commands for root-owned services, its package MUST grant exactly that and no more: for the client, only reloading or restarting the units the administrator lists, for example with a polkit rule for those units and those actions. The client's user MUST NOT be able to write that grant, the units or their drop-ins, any program or config a reload or restart of them runs as root, or the client's config.
 - **REL-7.** Every artifact MUST carry build provenance, such as a GitHub artifact attestation.
 - **REL-13.** All artifacts MUST be built once, from the tagged commit, by the release workflow.
 
