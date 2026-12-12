@@ -18,7 +18,7 @@ No private key and no credential travels. A host's private key never leaves the 
 
 | Key or access | Held by | Can do | Limited by |
 | --- | --- | --- | --- |
-| Host private key | each edge host, readable by its owner only | use the host's certificates | never leaves the host |
+| Host private key | each edge host, readable by its owner, and by a group of the service that uses it where one must ([SEC-4](../standards/security-review.md#secrets-and-keys)) | use the host's certificates | never leaves the host |
 | Write access to the CSR folder | whoever carries CSRs to the issuer | get a certificate, for a key of their choice, for any name that has the challenge CNAME | who can write to the folder, which the transport decides |
 | Write access to the issuance record | the issuer's own user only | choose which of the certificates it got are published, hold back renewals, or hide certificates from revocation | the folder's permissions; it holds no keys, and never sits on the share that carries CSRs |
 | ACME account key | issuer | order and revoke certificates for names whose challenge it can answer | CAA `accounturi` pins issuance to this account |
