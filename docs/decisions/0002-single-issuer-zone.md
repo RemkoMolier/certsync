@@ -50,6 +50,6 @@ CAA is looked up from a name towards the root, and the first record found decide
 ## More information
 
 - [acme-dns](https://github.com/joohoi/acme-dns) is prior art for a zone that only answers challenges.
-- [DNSControl's examples](https://github.com/StackExchange/dnscontrol/blob/f82bcfe1e21972e6027b6973f4f7e3edfe43e72e/documentation/examples.md) show functions that return records, as the example helpers do.
+- [DNSControl's examples](https://github.com/StackExchange/dnscontrol/blob/f82bcfe1e21972e6027b6973f4f7e3edfe43e72e/documentation/examples.md) show functions that return records, as the planned example helpers will.
 - [RFC 8657](https://www.rfc-editor.org/rfc/rfc8657), CAA `accounturi` and `validationmethods`.
 - [Security model](../explanation/security-model.md)

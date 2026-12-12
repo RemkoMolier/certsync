@@ -46,9 +46,9 @@ That is why nothing connects to the issuer: like every part of certsync, it only
 
 The client looks up its certificate through the host's ordinary resolver. An attacker who controls those answers can:
 
-- **Withhold or delay** the record, or a CA certificate it needs, so renewals stall. The client keeps what it has, and its metrics file records when the installed certificate expires (STS-5), so the operator's monitoring can warn in time; the example alert rules the repository will ship show one way. If the host's resolver validates DNSSEC and the issuer's zone is signed, an attacker off the path can't forge answers; one who controls the resolver can still withhold them. Withholding the top of a chain can also leave a host serving a shorter chain that some peers can't verify ([ADR 0001](../decisions/0001-deliver-certificates-through-dns.md)).
-- **Replay an older certificate.** The client ignores it, because it installs only a certificate that expires later than the live one.
-- **Serve forged CA certificates.** The chain must end at a root the host already trusts, and the client never treats a certificate from DNS as one, so a forged CA certificate fails the chain check. The client itself makes no network request but DNS queries, and never fetches what a certificate points to, such as its CA Issuers URL ([SEC-7](../standards/security-review.md#what-certsync-may-write)), so a forged certificate can't make it reach anywhere else. It follows at most four CA certificates, through a bounded number of records and lookups ([SEC-6](../standards/security-review.md#what-certsync-may-write)), so a flood of forged records costs it little.
+- **Withhold or delay** the record, or a CA certificate it needs, so renewals stall. The client keeps what it has, and its metrics file records when the installed certificate expires, so the operator's monitoring can warn in time; the example alert rules the repository will ship show one way. If the host's resolver validates DNSSEC and the issuer's zone is signed, an attacker off the path can't forge answers; one who controls the resolver can still withhold them. Withholding the top of a chain can also leave a host serving a shorter chain that some peers can't verify ([ADR 0001](../decisions/0001-deliver-certificates-through-dns.md)).
+- **Replay an older certificate.** Where a real certificate is in place, the client ignores it, because it installs only one that expires later; elsewhere, installing it does no harm.
+- **Serve forged CA certificates.** The chain must end at a root the host already trusts, and the client never treats a certificate from DNS as one, so a forged CA certificate fails the chain check. The client itself makes no network request but DNS queries, and never fetches what a certificate points to, such as its CA Issuers URL ([SEC-7](../standards/security-review.md#what-certsync-may-write)), so a forged certificate can't make it reach anywhere else. It follows at most four CA certificates, one at each name, and refuses a name with more than four records ([SEC-6](../standards/security-review.md#what-certsync-may-write)), so a flood of forged records costs it little.
 
 They cannot get a bad certificate installed. The client installs a certificate from DNS only if:
 
@@ -62,7 +62,7 @@ A forged record fails at least one of these, so the client changes nothing and r
 
 ### The stand-in
 
-On a new host, a certificate with nothing installed and no valid certificate in DNS gets a stand-in at once, so its services can start, unless stand-ins are turned off (ADR 0009). The stand-in is self-signed, as Debian's snakeoil certificate is, but with the host's existing key, so it needs no key of its own:
+On a new host, a certificate with nothing installed and no valid certificate in DNS gets a stand-in at once, so its services can start, unless stand-ins are turned off. The stand-in is self-signed, as Debian's snakeoil certificate is, but with the host's existing key, so it needs no key of its own:
 
 - it goes only where nothing is installed, never over a real certificate;
 - it is not a CA certificate, so even a user who trusts it by hand trusts nothing else;
