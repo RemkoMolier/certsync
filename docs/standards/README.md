@@ -13,3 +13,6 @@ An ADR or standard settled with the maintainer in the initial design, before thi
 | [Issue fields](issue-fields.md) | issues, labels and templates |
 | [Security review](security-review.md) | every change |
 | [Record names and the hash input](record-names.md) | code that names records |
+| [Dependencies](dependencies.md) | every library certsync uses, and `go.mod` |
+| [Releases](releases.md) | what every release ships, and where |
+| [Status and logs](status-and-logs.md) | the metrics file, the logs, the exit status and systemd's ready signal |

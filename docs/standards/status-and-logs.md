@@ -1,0 +1,62 @@
+---
+status: active
+applies-to: ["cmd/**", "internal/**", "contrib/prometheus/**"]
+decided-in: https://github.com/RemkoMolier/certsync/issues/7; STS-9's --no-missing and STS-10 from https://github.com/RemkoMolier/certsync/issues/2
+---
+
+# Status and logs
+
+## Scope
+
+How the issuer and the client expose their status: the metrics file, the logs, and systemd's status line and ready signal. Which alerts to raise is the operator's choice; the example rules in `contrib/prometheus/` follow these names.
+
+## Rules
+
+### Metrics
+
+- **STS-1.** The issuer and the client MUST each write their metrics in the [Prometheus text exposition format](https://prometheus.io/docs/instrumenting/exposition_formats/) to one file, at a path set in its config, for [node_exporter's textfile collector](https://github.com/prometheus/node_exporter#textfile-collector) or anything else that reads that format.
+- **STS-2.** Each MUST write the file at the end of every run, as a single run or as a daemon, atomically: to a temporary file in the same folder, then renamed over the old one.
+- **STS-3.** Metric names MUST start with `certsync_`, use base units, and follow Prometheus' [naming conventions](https://prometheus.io/docs/practices/naming/), such as `_seconds` and `_timestamp_seconds`. Every metric MUST have `# TYPE` and `# HELP` lines; the HELP line MAY hold only the metric's name.
+- **STS-4.** Every metric MUST carry a `role` label, `issuer` or `client`, so both can write to one host's collector without clashing. Labels MUST have a bounded set of values, such as `role` and `certificate`, and MUST NOT hold secrets (SEC-1).
+- **STS-5.** At least these metrics MUST be written:
+
+  | Metric | Written by | Meaning |
+  | --- | --- | --- |
+  | `certsync_last_run_timestamp_seconds{role}` | both | when the last run ended |
+  | `certsync_last_success_timestamp_seconds{role}` | both | when the last run ended without errors |
+  | `certsync_certificate_expiry_timestamp_seconds{role,certificate}` | both | when the installed or published certificate expires |
+  | `certsync_certificate_stand_in{role,certificate}` | client | 1 while a stand-in is installed, else 0 |
+  | `certsync_certificate_installed{role,certificate}` | client | 1 while a real certificate or a stand-in is in place, else 0 |
+  | `certsync_csrs_skipped{role}` | issuer | CSRs skipped in the last run |
+
+### Logs
+
+- **STS-6.** Logs MUST be JSON lines on standard error, written with Go's `log/slog`, each with `time`, `level` and `msg`, and with `certificate`, `name` or `hash` where they apply.
+- **STS-7.** Logs MUST NOT contain secrets (SEC-1), and MUST NOT repeat a certificate's contents.
+
+### systemd and exit status
+
+- **STS-8.** Under systemd, a daemon SHOULD set a one-line `STATUS=` after each run, through sd_notify, so `systemctl status` shows it.
+- **STS-9.** A single run of the client MUST exit with 0 unless writing a certificate or running a reload command failed, or, when started with `--no-missing`, a certificate has nothing in place. A stand-in counts as in place. Making or writing a stand-in that fails counts as writing a certificate that failed. A run that can't start, because of bad flags, a bad config or an unreadable host key, MUST exit non-zero, with 2 for a usage error. Other problems, such as a failed lookup, show in the logs and the metrics. A single run of the issuer MUST exit with 0 only when every CSR was handled, none skipped.
+- **STS-10.** As a daemon under systemd, the client MUST send `READY=1` after its first pass, or, with `--no-missing`, only once every certificate has something in place. While it holds `READY=1` back, it MUST send `EXTEND_TIMEOUT_USEC` at the start of each pass, the first included, each time for longer than a pass can take plus the interval and the largest jitter, so systemd's start time-out doesn't stop it.
+
+## Rationale
+
+The Prometheus text format is what most monitoring already reads, and a file needs nothing to listen ([SEC-17](security-review.md#network)). JSON lines are parsed by journald, Loki and every log shipper. Stable names and bounded labels keep alert rules simple and cheap.
+
+## Examples
+
+```text
+# HELP certsync_certificate_expiry_timestamp_seconds
+# TYPE certsync_certificate_expiry_timestamp_seconds gauge
+certsync_certificate_expiry_timestamp_seconds{role="client",certificate="mail"} 1.7987e+09
+```
+
+## Checks
+
+The tests parse the metrics file with a Prometheus text parser and check the names in STS-5. The reviewer judges the rest.
+
+## References
+
+- [RFC #7](https://github.com/RemkoMolier/certsync/issues/7), which set this standard, and [RFC #2](https://github.com/RemkoMolier/certsync/issues/2), for STS-9's `--no-missing` and STS-10.
+- [ADR 0007](../decisions/0007-status-as-metrics-and-logs.md)
