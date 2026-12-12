@@ -1,0 +1,11 @@
+{
+  // Prose is written one paragraph per line, and some files start with
+  // front matter or an import instead of a heading.
+  "config": {
+    "default": true,
+    "MD013": false,
+    "MD041": false
+  },
+  "globs": ["**/*.md"],
+  "ignores": ["node_modules/**"]
+}
