@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Tell us what you need or noticed, as a short story. You don't need to know how certsync organises its work: a maintainer triages it.
-        To report a vulnerability, don't use this form; see SECURITY.md.
+        To report a vulnerability, don't use this form: go back and choose "Report a vulnerability", which reports it privately.
   - type: textarea
     id: story
     attributes:
