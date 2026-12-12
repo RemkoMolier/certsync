@@ -137,7 +137,7 @@ sequenceDiagram
   issuer->>zone: last, the leaf: CERT at HASH.cert.ZONE, PTRs at NAME.idx.ZONE and KEYHASH.key.ZONE
 ```
 
-A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, and the CA certificates that have expired, been replaced, or that no published certificate's chain reaches any more, so the zone itself is the issuer's state.
+A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, and the CA certificates that have expired, been replaced, or that no published certificate's chain has reached for at least the longest TTL of its records, so the zone itself is the issuer's state.
 
 ## Syncing
 
@@ -155,14 +155,14 @@ sequenceDiagram
   zone-->>res: answer
   res-->>client: answer
   client->>client: check key, exact names and validity
-  opt it passes, and nothing usable is in place, the live one is a stand-in, it was issued later, or it is the live one on a longer chain
+  opt it passes, and nothing usable is in place, the live one is a stand-in, or it is the live one or issued later
     loop up to four CA certificates, until a name holds no record
       client->>res: CERT at KEYID.ca.ZONE over TCP, KEYID from the Authority Key Identifier
       res-->>client: answer, through the issuer's zone
     end
     client->>client: verify the chain against the roots the host trusts
   end
-  alt every check passed, the chain included
+  alt every check passed, the chain included, and it isn't the live one on a chain no longer than before
     client->>client: write a new release, the leaf with every CA certificate followed, and switch with one rename
     client->>svc: run each reload command
   else nothing usable in place, no valid certificate in DNS, stand-ins on
@@ -172,9 +172,9 @@ sequenceDiagram
   end
 ```
 
-The client gets the CA certificates from the issuer's zone too, following each certificate's Authority Key Identifier through at most four of them, and makes no other network request ([SEC-6 and SEC-7](../standards/security-review.md#what-certsync-may-write), [RN-15](../standards/record-names.md#ca-certificates)). It installs every CA certificate it followed, so each host serves the chain Let's Encrypt chose, and accepts it only if it verifies against the roots the host already trusts. Each key identifier holds one record, so the client never chooses, and a failed lookup or a refused answer installs nothing from DNS: on a new host it counts as no valid certificate, so the stand-in goes in unless stand-ins are off. Through resolver caches the zone is only eventually consistent: a client may meet an older record or a cached "no such name" for up to a TTL, and installs the same certificate again once DNS shows it a longer chain that verifies. A forged CA certificate fails the chain check; the [security model](security-model.md) explains.
+The client gets the CA certificates from the issuer's zone too, following each certificate's Authority Key Identifier through at most four of them, and makes no other network request ([SEC-6 and SEC-7](../standards/security-review.md#what-certsync-may-write), [RN-15](../standards/record-names.md#ca-certificates)). It installs every CA certificate it followed, so each host serves the whole chain from the zone, and accepts it only if it verifies against the roots the host already trusts. Each key identifier holds one record, so the client never chooses, and a failed lookup or a refused answer installs nothing from DNS: where nothing usable is in place, it counts as no valid certificate, so the stand-in goes in unless stand-ins are off. Through resolver caches the zone is only eventually consistent: a client may meet an older CA record, whose chain it keeps until its next certificate, or a cached "no such name", which leaves a chain cut short that it repairs once DNS shows it a longer chain that verifies. A forged CA certificate fails the chain check; the [security model](security-model.md) explains.
 
-The stand-in lets services start on a new host before the issuer has published the real certificate. Stand-ins are on by default and can be turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). A stand-in is self-signed with the host's own key. A stand-in goes only where no usable certificate is in place, never over a usable real one, and any valid certificate from DNS replaces it.
+The stand-in lets services start where no usable certificate is in place: on a new host before the issuer has published the real certificate, or once the installed one has expired or no longer matches the config. Stand-ins are on by default and can be turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). A stand-in is self-signed with the host's own key. A stand-in goes only where no usable certificate is in place, never over a usable real one, and any valid certificate from DNS replaces it.
 
 ## Not part of certsync
 
