@@ -32,7 +32,7 @@ What each issue holds and where: labels for the workflow fields, GitHub's own li
 | `status/` | `new`, `triage`, `needs-information`, `backlog`, `discussion`, `ready`, `in-progress`, `in-review`, `done`, `not-planned`, `duplicate` |
 | approval | `design/approved` |
 
-Complexity decides how much design an issue needs. Impact says how much breaks, and for whom, if the change goes wrong: low for docs, tests or tooling; medium for one feature; high for a core component, security or many users. A reviewer may raise either, never lower it.
+Complexity decides how much design an issue needs. Impact says how much breaks, and for whom, if the change goes wrong, judged by its consequences, not by the kind of file: low when a mistake is cheap and easy to undo; medium when it affects one feature; high when it affects a core component, security or many users. A standard or ADR about security or the architecture is high, though it is only text. A reviewer may raise either, never lower it.
 
 ### States
 
