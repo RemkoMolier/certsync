@@ -1,0 +1,17 @@
+flowchart LR
+  host["Edge host<br/>certsync client"]
+  transport["Your CSR transport<br/>by hand, script or share"]
+  issuer["Issuer, at home<br/>certsync issuer"]
+  le["Let's Encrypt"]
+  zone[("Issuer's zone<br/>_certsync.example.net")]
+  domain[("The domain's DNS<br/>_acme-challenge.NAME")]
+  dnscontrol["Your DNS tooling<br/>such as DNSControl"]
+
+  host -- "1 CSR" --> transport
+  transport -- "2 CSR file" --> issuer
+  issuer -- "3 order" --> le
+  issuer -- "4 challenge TXT,<br/>then CERT and PTR" --> zone
+  dnscontrol -- "one CNAME per name" --> domain
+  domain -. "CNAME" .-> zone
+  le -- "5 checks the challenge<br/>through the CNAME" --> domain
+  host -- "6 resolves HASH.cert<br/>and KEYID.ca" --> zone
