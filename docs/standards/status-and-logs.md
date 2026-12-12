@@ -42,7 +42,7 @@ How the issuer and the client expose their status: the metrics file, the logs, a
 
 ## Rationale
 
-The Prometheus text format is what most monitoring already reads, and a file needs nothing to listen ([SEC-17](security-review.md#network)). JSON lines are parsed by journald, Loki and every log shipper. Stable names and bounded labels keep alert rules simple and cheap.
+The Prometheus text format is what most monitoring already reads, and a file needs nothing to listen ([SEC-17](security-review.md#network)). journald keeps each JSON line as its message, without parsing it, so `journalctl -p` can't filter on its level; Loki and the common log shippers parse the fields. Stable names and bounded labels keep alert rules simple and cheap.
 
 ## Examples
 
