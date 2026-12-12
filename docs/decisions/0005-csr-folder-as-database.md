@@ -24,11 +24,11 @@ The issuer must know which certificates to get and keep: for which keys, with wh
 
 ## Decision
 
-Chosen: option 1. The folder holds what the issuer should serve; the issuer's zone shows what it has published, and each run brings the zone in line with the folder.
+Chosen: option 1. The folder holds what the issuer should serve; the issuer's zone shows what it has published, and each run brings the zone in line with the folder. Beside them, the issuer keeps an issuance record: a folder of its own with every certificate and chain it got from Let's Encrypt, written before it publishes them and kept until each certificate expires. It publishes from that record, so a publish that failed, or a CA record that broke, is redone without a new order ([RN-13](../standards/record-names.md#ca-certificates)).
 
 - Each CSR file is one certificate. Its names come from the CSR itself; there is no separate list of names. The issuer checks each CSR's signature, key and names, and each certificate it gets back against its CSR, before publishing ([SEC-19](../standards/security-review.md#what-certsync-may-write), [RN-1](../standards/record-names.md#names)).
 - File names only need to be unique: the issuer works out each CSR's HASH from its contents, and two files holding the same CSR count as one. Subfolders are allowed, to group CSRs.
-- Adding a file asks for a certificate; removing it retires the certificate, whose records the next run removes. The issuer retires certificates only after reading the whole folder without error, where a file that isn't a CSR counts as an error, and retires none from a folder that is missing, unreadable or empty, since an unmounted folder looks empty ([SEC-9](../standards/security-review.md#what-certsync-may-write)). Revoking is separate, through the `revoked/` folder. Until the revocation task settles it, revocation finds only certificates still published, so one whose CSR was removed, or that was issued while publishing failed, is found through Certificate Transparency logs instead.
+- Adding a file asks for a certificate; removing it retires the certificate, whose records the next run removes. The issuer retires certificates only after reading the whole folder without error, where a file that isn't a CSR counts as an error, and retires none from a folder that is missing, unreadable or empty, since an unmounted folder looks empty ([SEC-9](../standards/security-review.md#what-certsync-may-write)). Revoking is separate, through the `revoked/` folder, and finds every certificate in the issuance record for that key, published or not.
 - How a file reaches the folder is outside certsync: by hand, a script, configuration management or a synced share.
 - A name is ordered only if its zone has the challenge CNAME ([ADR 0002](0002-single-issuer-zone.md)), so a CSR can't add names to what the issuer serves.
 
@@ -36,9 +36,11 @@ Chosen: option 1. The folder holds what the issuer should serve; the issuer's zo
 
 - Good: no listener, no schema, and nothing hidden: `ls` shows what the issuer serves, and any file tool edits it.
 - Good: `io/fs` lets another store, such as a Git repository, be plugged in later without changing the issuer.
+- Good: a failed publish or a broken chain costs no new order, and revocation finds every certificate the issuer got.
 - Bad: carrying CSRs is the operator's job.
+- Bad: the issuer keeps local state besides the zone, its issuance record, which moves with the CSR folder when the issuer does.
 - Bad: emptying the folder retires nothing, so the last certificate's records are removed by hand.
-- Bad: a folder that reads without error but is incomplete, such as a share half-way through a sync or stale files under a mount point whose share isn't mounted, retires every certificate whose CSR it lacks. The issuer orders them again once the files are back, within Let's Encrypt's rate limits.
+- Bad: a folder that reads without error but is incomplete, such as a share half-way through a sync or stale files under a mount point whose share isn't mounted, retires every certificate whose CSR it lacks. Once the files are back, the issuer publishes those that haven't expired again from its issuance record, without a new order.
 - Bad: write access to the folder authorises issuing, for a key of the writer's choice, for every name that has the CNAME. Only trusted parties may write to it; a share every edge host can write to would let one compromised host get certificates for all delegated names. The [security model](../explanation/security-model.md) says so.
 
 ## Options compared
