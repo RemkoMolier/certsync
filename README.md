@@ -35,7 +35,7 @@ flowchart LR
 5. **Let's Encrypt checks** the challenge by following the CNAME.
 6. **The host fetches.** The client works out the same hash, resolves the record, checks the certificate against its key and names and its chain against the roots the host trusts, installs it, and reloads its services.
 
-The architecture explains each part, and the [security model](docs/explanation/security-model.md) explains what an attacker who controls DNS answers can and cannot do.
+The [security model](docs/explanation/security-model.md) explains what an attacker who controls DNS answers can and cannot do.
 
 ## Quick start
 
@@ -48,7 +48,7 @@ The docs follow [Diátaxis](https://diataxis.fr/):
 - [Tutorials](docs/tutorials/): a first run in the test lab (planned).
 - [How-to guides](docs/how-to/): setting up the issuer's zone, the CNAMEs, CAA and a client (planned).
 - [Reference](docs/reference/): config files, the record format and the command line (planned; the record format is in the [record names standard](docs/standards/record-names.md)).
-- [Explanation](docs/explanation/): the architecture and the security model.
+- [Explanation](docs/explanation/): the security model.
 - [Decisions](docs/decisions/): the ADRs behind the design.
 - [Standards](docs/standards/): the rules every change follows.
 - [Runbooks](docs/runbooks/): what to do when an alert fires.
