@@ -130,6 +130,7 @@ sequenceDiagram
   end
   issuer->>le: order the CSR's names, if none or due, naming the one a renewal replaces
   le-->>issuer: one DNS-01 challenge per name
+  issuer->>rec: keep the order's URL, so a later run can fetch its certificate
   issuer->>zone: add TXT at NAME.challenge.ZONE
   issuer->>zone: wait until every authoritative server serves it
   issuer->>le: ready
