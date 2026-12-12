@@ -40,6 +40,7 @@ The rules that keep a stand-in from doing harm, never over a usable real certifi
 - Bad: until then, mail apps and browsers warn about the certificate.
 - Bad: mail servers that send without checking certificates still deliver, and DANE records of type 3 1 1 still match, since the stand-in uses the host's key. Senders that enforce MTA-STS, or DANE records pinning the CA (type 2), defer mail to the host until the real certificate is in place.
 - Bad: with stand-ins off and `--no-missing`, a client running as a daemon holds up boot, `systemctl start` and `systemctl restart`, a package upgrade's restart included, until a usable certificate is in place for every certificate in the config, which can take days. Only services ordered `After=` the client wait; `Wants=` or `Requires=` also makes starting such a service start the client. An optional deadline, off by default, makes the client give up with a failure instead, so boot goes on and the operator sees it ([STS-10](../standards/status-and-logs.md#systemd-and-exit-status)).
+- Bad: where writing a certificate fails and leaves nothing usable in place, such as on a full or read-only disk, the client holds its ready signal back too, until a write succeeds; the same optional deadline ends that wait ([STS-10](../standards/status-and-logs.md#systemd-and-exit-status)).
 
 ## Options compared
 
