@@ -15,7 +15,7 @@ What every task must meet before it is done, on top of its own acceptance criter
 - **DOD-1.** Every acceptance criterion about behaviour MUST be covered by at least one test. A criterion about docs or settings MUST be checked in review instead, and the pull request MUST say so. Anything not covered either way MUST be named as not verified in the pull request.
 - **DOD-2.** `make check` MUST pass, locally and in CI.
 - **DOD-3.** Tests MUST mock only at the edges, such as the network, the clock, the file system or an outside server, and MUST NOT mock the code under test. Prefer the test lab's real servers over mocks.
-- **DOD-4.** Each failing test MUST be committed before the code that makes it pass. A later change to that test MUST be explained in the pull request.
+- **DOD-4.** Each failing test MUST be committed before the code that makes it pass. A later change to that test MUST be explained in the pull request. The pull request's own commits, which GitHub keeps after a squash merge, are the evidence of the order.
 - **DOD-5.** Docs MUST change with the behaviour they describe: reference, how-to, README, and runbooks for any new alert.
 - **DOD-6.** Every new source file MUST carry the SPDX header from [Licence headers](#licence-headers).
 - **DOD-7.** The change MUST be reviewed against this list and the issue, and MUST pass the [security review](security-review.md).
