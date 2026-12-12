@@ -38,6 +38,9 @@ func TestRun(t *testing.T) {
 			if tt.wantStdout == "" && stdout.Len() > 0 {
 				t.Errorf("stdout = %q, want nothing", stdout.String())
 			}
+			if tt.wantStderr == "" && stderr.Len() > 0 {
+				t.Errorf("stderr = %q, want nothing", stderr.String())
+			}
 		})
 	}
 }
