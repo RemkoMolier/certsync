@@ -9,7 +9,7 @@ certsync moves only public data, keeps each secret in one place, and makes the c
 | CSR | edge host | issuer's CSR folder | no: a public key and names |
 | Challenge TXT value | issuer | issuer's zone | no, and gone after the order |
 | Certificate | issuer | issuer's zone, then edge host | no: certificates are public, and every one is in Certificate Transparency logs anyway |
-| CA certificates above each leaf, the root excepted | issuer | issuer's zone, then edge host | no: they are public, and the client checks every chain against the roots the host already trusts |
+| CA certificates above each leaf, except a self-signed root | issuer | issuer's zone, then edge host | no: they are public, and the client checks every chain against the roots the host already trusts |
 | PTR indexes, by name and by key | issuer | issuer's zone | no: they list what Certificate Transparency logs already show, and CT search services such as crt.sh find certificates by name and by key |
 
 No private key and no credential travels. A host's private key never leaves the host.
