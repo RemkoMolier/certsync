@@ -183,6 +183,7 @@ sequenceDiagram
     client->>client: change nothing, report any failed check
   end
   opt a reload is pending, from this run or an earlier one
+    client->>client: as a daemon, send READY=1 first, if it may (STS-10)
     client->>svc: run each reload command
     client->>client: clear the pending reload once every one succeeded
   end
