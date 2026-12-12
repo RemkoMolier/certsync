@@ -155,7 +155,7 @@ sequenceDiagram
   zone-->>res: answer
   res-->>client: answer
   client->>client: check key, exact names and validity
-  opt it passes, and nothing is installed, the live one is a stand-in, or it expires later than the live one
+  opt it passes, and nothing usable is in place, the live one is a stand-in, it was issued later, or it is the live one on a longer chain
     loop up to four CA certificates, until a name holds no record
       client->>res: CERT at KEYID.ca.ZONE over TCP, KEYID from the Authority Key Identifier
       res-->>client: answer, through the issuer's zone
@@ -165,16 +165,16 @@ sequenceDiagram
   alt every check passed, the chain included
     client->>client: write a new release, the leaf with every CA certificate followed, and switch with one rename
     client->>svc: run each reload command
-  else nothing installed, no valid certificate in DNS, stand-ins on
+  else nothing usable in place, no valid certificate in DNS, stand-ins on
     client->>client: install a self-signed stand-in
   else otherwise
     client->>client: change nothing, report any failed check
   end
 ```
 
-The client gets the CA certificates from the issuer's zone too, following each certificate's Authority Key Identifier through at most four of them, and makes no other network request ([SEC-6 and SEC-7](../standards/security-review.md#what-certsync-may-write), [RN-15](../standards/record-names.md#ca-certificates)). It installs every CA certificate it followed, so each host serves the chain Let's Encrypt chose, and accepts it only if it verifies against the roots the host already trusts. Each key identifier holds one record, so the client never chooses, and a failed lookup or a refused answer installs nothing from DNS: on a new host it counts as no valid certificate, so the stand-in goes in unless stand-ins are off. A forged CA certificate fails the chain check; the [security model](security-model.md) explains.
+The client gets the CA certificates from the issuer's zone too, following each certificate's Authority Key Identifier through at most four of them, and makes no other network request ([SEC-6 and SEC-7](../standards/security-review.md#what-certsync-may-write), [RN-15](../standards/record-names.md#ca-certificates)). It installs every CA certificate it followed, so each host serves the chain Let's Encrypt chose, and accepts it only if it verifies against the roots the host already trusts. Each key identifier holds one record, so the client never chooses, and a failed lookup or a refused answer installs nothing from DNS: on a new host it counts as no valid certificate, so the stand-in goes in unless stand-ins are off. Through resolver caches the zone is only eventually consistent: a client may meet an older record or a cached "no such name" for up to a TTL, and installs the same certificate again once DNS shows it a longer chain that verifies. A forged CA certificate fails the chain check; the [security model](security-model.md) explains.
 
-The stand-in lets services start on a new host before the issuer has published the real certificate. Stand-ins are on by default and can be turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). A stand-in is self-signed with the host's own key. A stand-in goes only where nothing is installed, and any valid certificate from DNS replaces it.
+The stand-in lets services start on a new host before the issuer has published the real certificate. Stand-ins are on by default and can be turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). A stand-in is self-signed with the host's own key. A stand-in goes only where no usable certificate is in place, never over a usable real one, and any valid certificate from DNS replaces it.
 
 ## Not part of certsync
 
