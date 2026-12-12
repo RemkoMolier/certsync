@@ -74,7 +74,7 @@ With stand-ins on, the default, a forged record therefore can't keep a new host'
 
 ## Failure keeps what works
 
-- The issuer removes a certificate's record only when no CSR matches it any more, and a CA certificate's only once it has expired, been replaced by a newer one for the same key, or no published certificate's chain reaches it, so a failed run never takes a working certificate away. It writes a certificate's records from the root down to the leaf, so every name a client follows already holds its record, and replaces a CA record in one atomic update, or, where the DNS provider can't, by adding the new one before removing the old.
+- The issuer removes a certificate's record only when no CSR matches it any more, and a CA certificate's only once it has expired, been replaced by a newer one for the same key, or no published certificate's chain has reached it for at least the longest TTL of its records, so a failed run never takes a working certificate away. It writes a certificate's records from the root down to the leaf, so on the authoritative servers every name a client follows already holds its record, and it replaces a CA record in one atomic update, or, where the DNS provider can't, by adding the new one before removing the old. Through resolver caches, the zone is only eventually consistent, so a client can still meet an older CA record or a cached "no such name" for a while ([RN-13](../standards/record-names.md#ca-certificates)).
 - The client writes each certificate as a new release and switches to it with one rename, so a service never sees a half-written file. The two releases before it stay, for rollback.
 
 ## Revocation
