@@ -53,8 +53,10 @@ for file in $(git ls-files '*.md'); do
 			fail "$file:$start: diagram '$name' must be one \`\`\`mermaid block between its markers"
 			continue
 		fi
-		block=$(printf '%s\n' "$section" | sed '1,2d;$d' | sed '$d')
-		if [ "$block" != "$(cat "$source")" ]; then
+		# The trailing x keeps command substitution from dropping trailing
+		# newlines, so extra blank lines at the end count as a difference.
+		block=$(printf '%s\n' "$section" | sed '1,2d;$d' | sed '$d'; echo x)
+		if [ "$block" != "$(cat "$source"; echo x)" ]; then
 			fail "$file:$start: diagram '$name' differs from $source"
 		fi
 	done
