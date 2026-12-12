@@ -55,8 +55,8 @@ They cannot get a bad certificate installed. The client installs a certificate f
 1. it holds the host's own public key, so it is useless without the private key, which never left the host;
 2. it carries exactly the configured names, no more and no fewer;
 3. it is valid now;
-4. it chains to a root the host trusts, through at most four CA certificates from the issuer's zone;
-5. no usable certificate is in place, the live certificate is a stand-in, or it was issued later than the live certificate; or it is the live certificate itself with a longer chain.
+4. it is a TLS server certificate, not a CA, and chains for server authentication to a root the host trusts, through at most four CA certificates from the issuer's zone;
+5. no usable certificate is in place, the live certificate is a stand-in, or it was issued later than the live certificate; or it is the live certificate itself, on a chain that verifies where the installed one doesn't, or on a longer one.
 
 A forged record fails at least one of these, so the client installs nothing from DNS and reports it.
 
