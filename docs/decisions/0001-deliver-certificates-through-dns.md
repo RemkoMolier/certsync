@@ -53,7 +53,8 @@ The client installs the leaf with every CA certificate it followed, in order, so
 - Bad: many certificates don't fit a 1,232-byte UDP answer, so the client queries over TCP. Backlog spike 15 confirmed TCP works directly and through unbound.
 - Bad: not every DNS provider's API handles CERT. Cloudflare's needs a change in its libdns module first.
 - Bad: the issuer publishes, and later removes, the CA certificates as well. A missing one keeps a certificate from being installed, unless the host's trust store covers the gap.
-- Bad: when Let's Encrypt replaces a cross-sign, a host keeps serving the one it installed until its next certificate, since the client replaces only a certificate that expires later ([SEC-6](../standards/security-review.md#what-certsync-may-write)).
+- Bad: when Let's Encrypt replaces a cross-sign, a host keeps serving the one it installed until its next certificate, since the client replaces a certificate only with one issued later, or with the same one on a longer chain ([SEC-6](../standards/security-review.md#what-certsync-may-write)).
+- Bad: through resolver caches the zone is only eventually consistent. For up to a record's TTL, a client can meet an older CA record or a cached "no such name", and then refuses the answer or installs a chain cut short, which it repairs on a later run. The issuer keeps a CA record that no chain reaches any more for at least its TTL, so a cached record never points at an emptied name ([RN-13](../standards/record-names.md#ca-certificates)).
 - Bad: an attacker who controls the host's DNS answers can withhold the top of the chain. If the host still verifies the shorter chain, it installs and serves it, and peers that need the missing cross-sign can't verify the host. That is withholding, like the rest of what a forged answer can do.
 
 ## Options compared
