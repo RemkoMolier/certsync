@@ -120,6 +120,10 @@ sequenceDiagram
   host-->>op: HASH.csr
   op->>dir: copy HASH.csr
   issuer->>dir: read the whole folder, and check each CSR's signature, key and names
+  opt the record keeps an order from an earlier run
+    issuer->>le: finish that order, whatever its CSR's state
+    le-->>issuer: its certificate, if it was issued
+  end
   issuer->>ddns: CNAME at _acme-challenge.NAME? (authoritative)
   ddns-->>issuer: NAME.challenge.ZONE
   issuer->>rec: newest certificate for this CSR?
@@ -128,9 +132,9 @@ sequenceDiagram
     issuer->>le: renewal window for that certificate (ARI)
     le-->>issuer: renew now, or later
   end
-  issuer->>le: order the CSR's names, if none or due, naming the one a renewal replaces
-  le-->>issuer: one DNS-01 challenge per name
-  issuer->>rec: keep the order's URL, so a later run can fetch its certificate
+  issuer->>le: order the CSR's names, if none or due, naming the one a renewal replaces, or not if refused as already replaced
+  le-->>issuer: the order, with one DNS-01 challenge per name
+  issuer->>rec: keep the order's URL, so a later run can finish it
   issuer->>zone: add TXT at NAME.challenge.ZONE
   issuer->>zone: wait until every authoritative server serves it
   issuer->>le: ready
@@ -143,10 +147,10 @@ sequenceDiagram
   issuer->>zone: remove its TXT values
   issuer->>zone: CERT at KEYID.ca.ZONE for each CA certificate in its chain, from the root down, except a self-signed root
   issuer->>zone: last, the leaf: CERT at HASH.cert.ZONE, PTRs at NAME.idx.ZONE and KEYHASH.key.ZONE
-  issuer->>zone: walk every published chain on the authoritative servers, finish a half-done CA replacement, and publish again from the record what isn't published or doesn't verify
+  issuer->>zone: walk every published chain on the authoritative servers, finish a half-done CA replacement, and publish again from the record what isn't published or doesn't verify, unless its key is revoked or a later one is published
 ```
 
-A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, and the CA certificates that have expired or been replaced; a CA certificate that no chain reaches any more stays until it expires. Besides the zone, the issuer keeps an issuance record: every certificate and chain it got, kept until each expires, from which it publishes ([ADR 0005](../decisions/0005-csr-folder-as-database.md)). It retires certificates only after reading the whole folder without error, and none from a folder that is missing, unreadable or empty ([SEC-9](../standards/security-review.md#what-certsync-may-write)). Since CA records are shared, it also walks every published chain each run, and repairs one a failure broke by publishing again from its issuance record, never by ordering ([RN-13](../standards/record-names.md#ca-certificates)).
+A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, and the CA certificates that have expired or been replaced; a CA certificate that no chain reaches any more stays until it expires. Besides the zone, the issuer keeps an issuance record: every certificate and chain it got, kept until each expires, and each order until it is finished, from which it publishes ([ADR 0005](../decisions/0005-csr-folder-as-database.md)). It retires certificates only after reading the whole folder without error, and none from a folder that is missing, unreadable or empty ([SEC-9](../standards/security-review.md#what-certsync-may-write)). Since CA records are shared, it also walks every published chain each run, and repairs one a failure broke by publishing again from its issuance record, never by ordering ([RN-13](../standards/record-names.md#ca-certificates)).
 
 ## Syncing
 
