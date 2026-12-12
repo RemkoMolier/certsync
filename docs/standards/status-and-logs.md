@@ -14,10 +14,10 @@ How the issuer and the client expose their status: the metrics file, the logs, a
 
 ### Metrics
 
-- **STS-1.** The issuer and the client MUST each write their metrics in the [Prometheus text exposition format](https://prometheus.io/docs/instrumenting/exposition_formats/) to one file, at a path set in its config, for [node_exporter's textfile collector](https://github.com/prometheus/node_exporter#textfile-collector) or anything else that reads that format.
+- **STS-1.** The issuer and the client MUST each write their metrics in the [Prometheus text exposition format](https://prometheus.io/docs/instrumenting/exposition_formats/) to a file of its own, at a path set in its config, by default `certsync-issuer.prom` and `certsync-client.prom`, for [node_exporter's textfile collector](https://github.com/prometheus/node_exporter#textfile-collector) or anything else that reads that format.
 - **STS-2.** Each MUST write the file at the end of every run, as a single run or as a daemon, atomically: to a temporary file in the same folder, then renamed over the old one.
 - **STS-3.** Metric names MUST start with `certsync_`, use base units, and follow Prometheus' [naming conventions](https://prometheus.io/docs/practices/naming/), such as `_seconds` and `_timestamp_seconds`. Every metric MUST have `# TYPE` and `# HELP` lines; the HELP line MAY hold only the metric's name.
-- **STS-4.** Every metric MUST carry a `role` label, `issuer` or `client`, so both can write to one host's collector without clashing. Labels MUST have a bounded set of values, such as `role` and `certificate`, and MUST NOT hold secrets (SEC-1).
+- **STS-4.** Every metric MUST carry a `role` label, `issuer` or `client`, so queries can tell them apart when both run on one host. The two MUST NOT write the same file, since each rewrites the whole file. Labels MUST have a bounded set of values, such as `role` and `certificate`, and MUST NOT hold secrets (SEC-1).
 - **STS-5.** At least these metrics MUST be written:
 
   | Metric | Written by | Meaning |
@@ -26,7 +26,10 @@ How the issuer and the client expose their status: the metrics file, the logs, a
   | `certsync_last_success_timestamp_seconds{role}` | both | when the last run ended without errors |
   | `certsync_certificate_expiry_timestamp_seconds{role,certificate}` | both | when the installed or published certificate expires |
   | `certsync_certificate_stand_in{role,certificate}` | client | 1 while a stand-in is installed, else 0 |
-  | `certsync_certificate_installed{role,certificate}` | client | 1 while a real certificate or a stand-in is in place, else 0 |
+  | `certsync_certificate_installed{role,certificate}` | client | 1 while a certificate file is in place, a stand-in included, else 0 |
+  | `certsync_certificate_usable{role,certificate}` | client | 1 while the certificate in place is usable (SEC-8), a stand-in included, else 0 |
+  | `certsync_certificate_trusted{role,certificate}` | client | 1 while the certificate in place is trusted (SEC-8), else 0 |
+  | `certsync_lookup_success_timestamp_seconds{role,certificate}` | client | when a lookup of the certificate and its chain last succeeded |
   | `certsync_csrs_skipped{role}` | issuer | CSRs skipped in the last run |
 
 ### Logs
@@ -37,12 +40,14 @@ How the issuer and the client expose their status: the metrics file, the logs, a
 ### systemd and exit status
 
 - **STS-8.** Under systemd, a daemon SHOULD set a one-line `STATUS=` after each run, through sd_notify, so `systemctl status` shows it.
-- **STS-9.** A single run of the client MUST exit with 0 unless writing a certificate or running a reload command failed, or, when started with `--no-missing`, a certificate has nothing in place. A stand-in counts as in place. Making or writing a stand-in that fails counts as writing a certificate that failed. A run that can't start, because of bad flags, a bad config or an unreadable host key, MUST exit non-zero, with 2 for a usage error. Other problems, such as a failed lookup, show in the logs and the metrics. A single run of the issuer MUST exit with 0 only when every CSR was handled, none skipped.
-- **STS-10.** As a daemon under systemd, the client MUST send `READY=1` after its first pass, or, with `--no-missing`, only once every certificate has something in place. While it holds `READY=1` back, it MUST send `EXTEND_TIMEOUT_USEC` at the start of each pass, the first included, each time for longer than a pass can take plus the interval and the largest jitter, so systemd's start time-out doesn't stop it.
+- **STS-9.** A single run of the client MUST exit with 0 unless writing a certificate, writing the metrics file or running a reload command failed, or, when started with `--no-missing`, a certificate in place isn't usable (SEC-8). A stand-in is usable. Exit 0 therefore says every certificate is usable, not that a renewal succeeded; renewal health is in the metrics. Making or writing a stand-in that fails counts as writing a certificate that failed. A run that can't start, because of bad flags, a bad config or an unreadable host key, MUST exit non-zero, with 2 for a usage error. Other problems, such as a failed lookup, show in the logs and the metrics. A single run of the issuer MUST exit with 0 only when every CSR was handled, none skipped, and its metrics file was written.
+- **STS-10.** As a daemon under systemd, the client MUST send `READY=1` after its first pass, or, with `--no-missing`, only once every certificate in place is usable. An optional setting, off by default, limits how long it holds `READY=1` back; when that runs out, the client MUST exit non-zero instead, so systemd marks it failed. While it holds `READY=1` back, it MUST send `EXTEND_TIMEOUT_USEC` at the start of each pass, the first included, each time for longer than a pass can take plus the interval and the largest jitter, so systemd's start time-out doesn't stop it.
 
 ## Rationale
 
 The Prometheus text format is what most monitoring already reads, and a file needs nothing to listen ([SEC-17](security-review.md#network)). journald keeps each JSON line as its message, without parsing it, so `journalctl -p` can't filter on its level; Loki and the common log shippers parse the fields. Stable names and bounded labels keep alert rules simple and cheap.
+
+Exit 0 says only that every certificate is usable, so that a run with a stand-in or a failed lookup doesn't hold back the services that depend on the client. Renewal health is for monitoring, which needs at least three alerts, with thresholds of the operator's choosing: a certificate close to expiry (`certsync_certificate_expiry_timestamp_seconds`), a certificate in place that stays untrusted, such as a stand-in, for too long (`certsync_certificate_trusted`), and lookups failing for too long (`certsync_lookup_success_timestamp_seconds`).
 
 ## Examples
 
