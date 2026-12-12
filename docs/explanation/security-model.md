@@ -56,7 +56,7 @@ They cannot get a bad certificate installed. The client installs a certificate f
 2. it carries exactly the configured names, no more and no fewer;
 3. it is valid now;
 4. it chains to a root the host trusts, through CA certificates from the issuer's zone;
-5. it expires later than the live certificate, or the live one is a stand-in.
+5. nothing is installed, the live certificate is a stand-in, or it expires later than the live certificate.
 
 A forged record fails at least one of these, so the client changes nothing and reports it.
 
