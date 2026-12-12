@@ -21,5 +21,3 @@ certsync handles certificates, an ACME account key and a DNS update key, so thes
 - a way to get a certificate installed on a host that does not hold its private key, or for names it did not ask for;
 - a way to make the issuer write outside its own zone, or with more than its credential should allow;
 - private keys or credentials that end up in logs, the metrics file, DNS or release artifacts.
-
-The security model describes what the design already accepts, such as an attacker who controls DNS answers stalling renewals.
