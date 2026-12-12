@@ -46,16 +46,16 @@ That is why nothing connects to the issuer: like every part of certsync, it only
 
 The client looks up its certificate through the host's ordinary resolver. An attacker who controls those answers can:
 
-- **Withhold or delay** the record, or a CA certificate it needs, so renewals stall. The client keeps what it has, and its metrics file records when the installed certificate expires (STS-5), so the operator's monitoring can warn in time; the example alert rules the repository will ship show one way. If the host's resolver validates DNSSEC and the issuer's zone is signed, an attacker off the path can't forge answers; one who controls the resolver can still withhold them.
+- **Withhold or delay** the record, or a CA certificate it needs, so renewals stall. The client keeps what it has, and its metrics file records when the installed certificate expires (STS-5), so the operator's monitoring can warn in time; the example alert rules the repository will ship show one way. If the host's resolver validates DNSSEC and the issuer's zone is signed, an attacker off the path can't forge answers; one who controls the resolver can still withhold them. Withholding the top of a chain can also leave a host serving a shorter chain that some peers can't verify ([ADR 0001](../decisions/0001-deliver-certificates-through-dns.md)).
 - **Replay an older certificate.** The client ignores it, because it installs only a certificate that expires later than the live one.
-- **Serve a forged CA certificate.** The chain must end at a root the host already trusts, and the client never treats a certificate from DNS as one, so a forged CA certificate fails the chain check. The client sends nothing but DNS queries: it never fetches what a certificate points to, such as its CA Issuers URL ([SEC-7](../standards/security-review.md#what-certsync-may-write)), so a forged certificate can't make it reach anywhere else.
+- **Serve forged CA certificates.** The chain must end at a root the host already trusts, and the client never treats a certificate from DNS as one, so a forged CA certificate fails the chain check. The client itself makes no network request but DNS queries, and never fetches what a certificate points to, such as its CA Issuers URL ([SEC-7](../standards/security-review.md#what-certsync-may-write)), so a forged certificate can't make it reach anywhere else. It follows at most four CA certificates, through a bounded number of records and lookups ([SEC-6](../standards/security-review.md#what-certsync-may-write)), so a flood of forged records costs it little.
 
 They cannot get a bad certificate installed. The client installs a certificate from DNS only if:
 
 1. it holds the host's own public key, so it is useless without the private key, which never left the host;
 2. it carries exactly the configured names, no more and no fewer;
 3. it is valid now;
-4. it chains to a root the host trusts, through CA certificates from the issuer's zone;
+4. it chains to a root the host trusts, through at most four CA certificates from the issuer's zone;
 5. nothing is installed, the live certificate is a stand-in, or it expires later than the live certificate.
 
 A forged record fails at least one of these, so the client changes nothing and reports it.
@@ -74,7 +74,7 @@ With stand-ins on, the default, a forged record therefore can't keep a new host'
 
 ## Failure keeps what works
 
-- The issuer removes a record only when no CSR matches it any more, so a failed run never takes a working certificate away.
+- The issuer removes a certificate's record only when no CSR matches it any more, and a CA certificate's only when no published certificate's chain reaches it, so a failed run never takes a working certificate away. It writes a certificate's CA records before the certificate itself.
 - The client writes each certificate as a new release and switches to it with one rename, so a service never sees a half-written file. The two releases before it stay, for rollback.
 
 ## Revocation

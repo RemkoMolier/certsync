@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: ["internal/**", "cmd/**", "testdata/**", "contrib/dnscontrol/**"]
-decided-in: docs/decisions/0003-identify-each-csrs-certificate.md; RN-11 from https://github.com/RemkoMolier/certsync/issues/8; RN-12 and RN-13 from https://github.com/RemkoMolier/certsync/issues/14
+decided-in: docs/decisions/0003-identify-each-csrs-certificate.md; RN-11 from https://github.com/RemkoMolier/certsync/issues/8; RN-12 to RN-15 from https://github.com/RemkoMolier/certsync/issues/14
 ---
 
 # Record names and the hash input
@@ -38,18 +38,20 @@ ZONE below is the issuer's zone, such as `_certsync.example.net`.
 
 ### CA certificates
 
-- **RN-12.** For each published certificate, the issuer MUST keep a CERT record at `KEYID.ca.ZONE` for every CA certificate above the leaf in the chain Let's Encrypt returned with it, the root excepted: type PKIX, key tag 0, algorithm 0, the certificate in DER. KEYID MUST be that CA certificate's Subject Key Identifier, in lowercase hexadecimal. A name MAY hold more than one CERT record, since several CA certificates can share a key, as a cross-signed one does. The issuer MUST remove a record once no published certificate's chain includes it, and MUST report, not publish, a certificate whose chain lacks these identifiers.
-- **RN-13.** The client MUST look up the CA certificate above each certificate at the name formed from that certificate's Authority Key Identifier, in lowercase hexadecimal, under `ca.ZONE`.
+- **RN-12.** For each published certificate, the issuer MUST publish every CA certificate above the leaf in the chain Let's Encrypt returned with it, except a self-signed one, as a CERT record at `KEYID.ca.ZONE`: type PKIX, key tag 0, algorithm 0, the certificate in DER. Cross-signed CA certificates MUST be published. KEYID MUST be the octets of the keyIdentifier field in that CA certificate's Subject Key Identifier extension, in lowercase hexadecimal. A name MAY hold up to four CERT records, since several CA certificates can share a key, as a cross-signed one does.
+- **RN-13.** The issuer MUST write a certificate's CA records before its leaf, so a failure in between never leaves a published leaf without its chain. It MUST keep a CA record while that CA certificate is valid and some published certificate's chain, followed as in RN-15, reaches its name, and remove it after. A published certificate whose first CA name holds no record counts as unpublished, and is ordered again.
+- **RN-14.** The issuer MUST skip and report a CSR, as for a failed check, when the chain it received has a CA certificate without a Subject Key Identifier, a certificate whose Authority Key Identifier doesn't hold the next certificate's Subject Key Identifier, or a key identifier longer than 31 bytes. Let's Encrypt's chains have none of these.
+- **RN-15.** The client MUST look up the CA certificate above each certificate at `KEYID.ca.ZONE`, where KEYID is the octets of the keyIdentifier field in that certificate's Authority Key Identifier extension, in lowercase hexadecimal. It MUST use only a record there whose subject equals that certificate's issuer and whose public key verifies its signature, and MUST try each such record. It follows the chain up until a name holds no such record, through at most four CA certificates ([SEC-6](security-review.md#what-certsync-may-write)), and installs the leaf with every CA certificate it followed, in order.
 
 ### Limits
 
-- **RN-10.** A name whose challenge or index name would be longer than 253 characters MUST be refused with a clear message.
+- **RN-10.** A name whose challenge, index or `ca` name would be longer than 253 characters MUST be refused with a clear message.
 
 ## Rationale
 
 Hashing the key with the names gives each host's certificate a name of its own, even when two hosts ask for the same names with different keys, and lets the client find its record without asking anyone. Lowercasing, A-labels and sorting make the input exact. Using only the first 16 bytes keeps the label short; collisions at 128 bits are not a practical concern here.
 
-A certificate's Authority Key Identifier is the one thing it says about the certificate that signed it, so naming CA certificates by their key identifier lets the client walk up the chain without being told where to look.
+A certificate's Authority Key Identifier is the one thing it says about the certificate that signed it, so naming CA certificates by their key identifier lets the client walk up the chain without being told where to look. A key identifier of at most 31 bytes fits one 63-character label; Let's Encrypt's are 20.
 
 ## Examples
 
@@ -62,14 +64,14 @@ www.example.org
 
 ## Checks
 
-Test vectors in `testdata/` feed the tests of both the issuer and the client, so neither can drift. They arrive with the first code that computes the hash.
+Test vectors in `testdata/` feed the tests of both the issuer and the client, so neither can drift: the hash, and the `ca` names of a real Let's Encrypt chain. They arrive with the first code that computes them.
 
 ## References
 
 - [ADR 0001: deliver certificates to clients through DNS](../decisions/0001-deliver-certificates-through-dns.md)
 - [ADR 0003: identify each CSR's certificate uniquely](../decisions/0003-identify-each-csrs-certificate.md)
 - [ADR 0004: look up certificates by key, by certificate and by domain name](../decisions/0004-look-up-by-key-certificate-and-name.md)
-- [RFC #8](https://github.com/RemkoMolier/certsync/issues/8), which added RN-11, and [RFC #14](https://github.com/RemkoMolier/certsync/issues/14), which added RN-12 and RN-13.
+- [RFC #8](https://github.com/RemkoMolier/certsync/issues/8), which added RN-11, and [RFC #14](https://github.com/RemkoMolier/certsync/issues/14), which added RN-12 to RN-15.
 - [RFC 4398](https://www.rfc-editor.org/rfc/rfc4398), the CERT record.
 - [RFC 5280, section 4.2.1.1](https://www.rfc-editor.org/rfc/rfc5280#section-4.2.1.1), the Authority Key Identifier.
 - [RFC 7929](https://www.rfc-editor.org/rfc/rfc7929), OPENPGPKEY: prior art for naming a record by a hash.

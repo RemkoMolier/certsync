@@ -14,4 +14,4 @@ flowchart LR
   dnscontrol -- "one CNAME per name" --> domain
   domain -. "CNAME" .-> zone
   le -- "5 checks the challenge<br/>through the CNAME" --> domain
-  host -- "6 resolves HASH.cert" --> zone
+  host -- "6 resolves HASH.cert<br/>and KEYID.ca" --> zone

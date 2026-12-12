@@ -1,6 +1,6 @@
 # certsync
 
-certsync gets Let's Encrypt certificates at home and publishes them in DNS. Each edge host then fetches its own certificate with an ordinary DNS lookup, so only the issuer holds credentials, and nothing, the issuer included, accepts a connection.
+certsync gets Let's Encrypt certificates at home and publishes them in DNS. Each edge host then fetches its own certificate with ordinary DNS lookups, so only the issuer holds credentials, and nothing, the issuer included, accepts a connection.
 
 > **Status: design and bootstrap.** Nothing runs yet. The docs describe the design, and the issues hold the work that comes next.
 
@@ -22,7 +22,7 @@ flowchart LR
   dnscontrol -- "one CNAME per name" --> domain
   domain -. "CNAME" .-> zone
   le -- "5 checks the challenge<br/>through the CNAME" --> domain
-  host -- "6 resolves HASH.cert" --> zone
+  host -- "6 resolves HASH.cert<br/>and KEYID.ca" --> zone
 ```
 <!-- diagram:flow:end -->
 
