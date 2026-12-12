@@ -36,7 +36,7 @@ The issuer orders a certificate for every valid CSR in its folder whose names al
 
 Whoever controls the issuer can answer challenges for every name that points a CNAME at its zone, and so get certificates for those names. That power is bounded:
 
-- **Only delegated names.** A name without the `_acme-challenge` CNAME into the issuer's zone is out of reach.
+- **Only delegated names.** For a name without the `_acme-challenge` CNAME into the issuer's zone, the issuer can't answer a new challenge. Removing the CNAME doesn't end issuance at once, though: the CA reuses an authorization the account already holds for the name, at [Let's Encrypt](https://letsencrypt.org/2026/10/07/64-day-certs.html) for up to 30 days today. The CA checks CAA again before such an issuance, so a CAA record that no longer names the issuer's account cuts a compromised issuer off within hours.
 - **Only through the issuer's account,** where a name's CAA record carries `accounturi` and `validationmethods=dns-01`.
 - **Only the issuer's own zone.** Its update key cannot touch the domains' zones, so it cannot add CNAMEs for new names, change A records, or read anything else.
 
