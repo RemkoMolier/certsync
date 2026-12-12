@@ -62,7 +62,7 @@ A forged record fails at least one of these, so the client changes nothing and r
 
 ### The stand-in
 
-On a new host, a certificate with nothing installed and no valid certificate in DNS gets a stand-in at once, so its services can start, unless stand-ins are turned off. The stand-in is self-signed, as Debian's snakeoil certificate is, but with the host's existing key, so it needs no key of its own:
+A certificate with nothing usable in place, as on a new host or once the installed one has expired, and no valid certificate in DNS gets a stand-in at once, so its services can start, unless stand-ins are turned off. The stand-in is self-signed, as Debian's snakeoil certificate is, but with the host's existing key, so it needs no key of its own:
 
 - it goes only where no usable certificate is in place, never over a usable real certificate;
 - it is not a CA certificate, so even a user who trusts it by hand trusts nothing else;
