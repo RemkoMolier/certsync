@@ -17,7 +17,7 @@ What every change is reviewed for, by people and by functions, on top of the def
 - **SEC-1.** Files in the repository, release artifacts, log lines, the metrics file, DNS records, issues and pull requests MUST NOT contain a private key, an ACME account key, a DNS update key or any other credential, real or test.
 - **SEC-2.** Tests MUST make their keys fresh at run time.
 - **SEC-3.** A host's private key MUST NOT leave the host. Only CSRs and certificates travel.
-- **SEC-4.** Files holding a key MUST be readable only by their owner.
+- **SEC-4.** Files holding a key MUST be readable only by their owner. A host key that a service must read MAY also be readable by a group that holds only that service's user, never by anyone else.
 - **SEC-18.** A credential, such as the DNS update key, MUST come from a `CERTSYNC_` environment variable or a key file, never from the config file itself ([RFC #5](https://github.com/RemkoMolier/certsync/issues/5)).
 
 ### What certsync may write
@@ -37,7 +37,7 @@ What every change is reviewed for, by people and by functions, on top of the def
 ### Code and dependencies
 
 - **SEC-11.** TLS and certificate verification MUST NOT be turned off, outside the test lab's own CA.
-- **SEC-12.** Commands from config, such as reload commands, MUST run without a shell, as a program and its arguments.
+- **SEC-12.** Commands from config, such as reload commands, MUST run without a shell, as a program and its arguments. Where they run with more privilege than the client has, the client's own user MUST NOT be able to change them: not its config, nor the programs they run ([REL-6](releases.md#what-a-release-ships)).
 - **SEC-20.** Before switching a certificate to a new release, the client MUST record a pending reload for it next to its releases, and clear it only once every reload command for that certificate has succeeded. Each run, as a single run or as a daemon, MUST run the reload commands of every certificate with a pending reload, even when nothing new was installed, so a reload that failed is tried again, also after a restart.
 - **SEC-13.** Every dependency's licence MUST be one of MIT, BSD-2-Clause, BSD-3-Clause, ISC, Apache-2.0 or MPL-2.0, the list `make check` enforces.
 - **SEC-14.** CI actions MUST be pinned to a full commit hash, and tools run through a package launcher, such as `go run` or `npx`, MUST be pinned to an exact version.
