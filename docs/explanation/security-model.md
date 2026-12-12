@@ -58,7 +58,7 @@ They cannot get a bad certificate installed. The client installs a certificate f
 4. it chains to a root the host trusts, through at most four CA certificates from the issuer's zone;
 5. no usable certificate is in place, the live certificate is a stand-in, or it was issued later than the live certificate; or it is the live certificate itself with a longer chain.
 
-A forged record fails at least one of these, so the client changes nothing and reports it.
+A forged record fails at least one of these, so the client installs nothing from DNS and reports it.
 
 ### The stand-in
 
