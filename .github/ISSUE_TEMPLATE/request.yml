@@ -1,0 +1,22 @@
+name: Request
+description: A question, idea or remark, in your own words. Triage turns it into other issues.
+labels: ["kind/request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tell us what you need or noticed, as a short story. You don't need to know how certsync organises its work: a maintainer triages it.
+        To report a vulnerability, don't use this form; see SECURITY.md.
+  - type: textarea
+    id: story
+    attributes:
+      label: What do you need, or what did you notice?
+      description: Who you are, what you tried to do, and what got in the way.
+      placeholder: As someone running certsync on a few hosts, I…
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else that helps
+      description: Versions, config (without keys), logs (without secrets), links.
