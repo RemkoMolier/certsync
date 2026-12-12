@@ -47,7 +47,7 @@ Only `status/ready` issues are picked up. Blocked is not a state: an issue with 
 7. **Run `make check`** until it passes. CI runs the same command.
 8. **Get it reviewed.** An agent first asks a fresh agent, one that hasn't seen the work, for an independent review, then Copilot. It fixes or answers every finding and asks again until nothing that blocks or should be fixed is left; then the maintainer reviews.
 
-A change merges once its review passes and the check is green, and only the maintainer merges it. For a change with low complexity and low impact, the maintainer may turn on auto-merge instead of waiting, once the last commit is pushed. GitHub turns auto-merge off only for a push from someone without write access, and agents push from the maintainer's account, so an agent never pushes while it is on, and never merges or turns it on.
+A change merges once its review passes and the check is green, and only the maintainer merges it. For a change with low complexity and low impact, the maintainer may turn on auto-merge instead of waiting, once the last commit is pushed and once an admin allows auto-merge under Settings → General. GitHub turns auto-merge off only for a push from someone without write access, and agents push from the maintainer's account, so an agent never pushes while it is on, and never merges or turns it on.
 
 Review comments use [Conventional Comments](https://conventionalcomments.org/): an `issue` blocks, and a `question` blocks until it is answered. Suggestions, nitpicks and notes don't block.
 
