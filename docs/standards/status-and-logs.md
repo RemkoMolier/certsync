@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: ["cmd/**", "internal/**", "contrib/prometheus/**"]
-decided-in: https://github.com/RemkoMolier/certsync/issues/7; STS-9's --no-missing and STS-10 from https://github.com/RemkoMolier/certsync/issues/2
+decided-in: https://github.com/RemkoMolier/certsync/issues/7; STS-9's --no-missing and STS-10 from https://github.com/RemkoMolier/certsync/issues/2; STS-5's kept timestamps and reload metric, and STS-10's failed writes, from the maintainer's review of https://github.com/RemkoMolier/certsync/pull/13
 ---
 
 # Status and logs
@@ -66,5 +66,5 @@ The tests will parse the metrics file with a Prometheus text parser and check th
 
 ## References
 
-- [RFC #7](https://github.com/RemkoMolier/certsync/issues/7), which set this standard, and [RFC #2](https://github.com/RemkoMolier/certsync/issues/2), for STS-9's `--no-missing` and STS-10.
+- [RFC #7](https://github.com/RemkoMolier/certsync/issues/7), which set this standard, [RFC #2](https://github.com/RemkoMolier/certsync/issues/2), for STS-9's `--no-missing` and STS-10, and the maintainer's review of [#13](https://github.com/RemkoMolier/certsync/pull/13), for STS-5's kept timestamps and reload metric, and STS-10's failed writes.
 - [ADR 0007](../decisions/0007-status-as-metrics-and-logs.md)
