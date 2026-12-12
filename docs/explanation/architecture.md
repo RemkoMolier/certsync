@@ -165,13 +165,15 @@ sequenceDiagram
     client->>client: verify the chain against the roots the host trusts
   end
   alt every check passed, the chain included, and it isn't the live one on a chain no longer than before
-    client->>client: write a new release, the leaf with every CA certificate followed, and switch with one rename
-    client->>svc: run each reload command
+    client->>client: write a new release, the leaf with every CA certificate followed, record a pending reload, and switch with one rename
   else nothing usable in place, no valid certificate in DNS, stand-ins on
-    client->>client: write a self-signed stand-in as a new release, and switch with one rename
-    client->>svc: run each reload command
+    client->>client: write a self-signed stand-in as a new release, record a pending reload, and switch with one rename
   else otherwise
     client->>client: change nothing, report any failed check
+  end
+  opt a reload is pending, from this run or an earlier one
+    client->>svc: run each reload command
+    client->>client: clear the pending reload once every one succeeded
   end
 ```
 
@@ -182,7 +184,7 @@ The stand-in lets services start where no usable certificate is in place: on a n
 ## Not part of certsync
 
 - **A host's own name and IP addresses.** These lead to that host alone, so an ordinary ACME client on the host gets them with HTTP-01. Such names need a CAA record of their own that allows HTTP-01, or one on a closer parent, since a strict record higher up would refuse them ([ADR 0002](../decisions/0002-single-issuer-zone.md)).
-- **Web server and service config.** The client only places files and runs the reload commands.
+- **Web server and service config.** The client only places files and runs the reload commands. The metrics describe the files in place, not what a service has loaded; until a reload succeeds, `certsync_reload_pending` says a service may still hold the previous certificate.
 - **Carrying CSRs to the issuer.** How a file reaches the folder is up to you.
 - **The domains' zones.** You publish their records with your own DNS tooling, the challenge CNAMEs and CAA records among them; the issuer only checks the CNAMEs. The [how-to guides](../how-to/) will show a DNSControl example ([ADR 0002](../decisions/0002-single-issuer-zone.md)).
 - **Where the issuer and clients run.** certsync will ship packages and a container image; deployment is up to you.

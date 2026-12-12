@@ -30,6 +30,7 @@ How the issuer and the client expose their status: the metrics file, the logs, a
   | `certsync_certificate_usable{role,certificate}` | client | 1 while the certificate in place is usable (SEC-8), a stand-in included, else 0 |
   | `certsync_certificate_trusted{role,certificate}` | client | 1 while the certificate in place is trusted (SEC-8), else 0 |
   | `certsync_lookup_success_timestamp_seconds{role,certificate}` | client | when a lookup of the certificate and its chain last succeeded |
+  | `certsync_reload_pending{role,certificate}` | client | 1 while a reload is pending after a switch, so a service may still hold the previous certificate (SEC-20), else 0 |
   | `certsync_csrs_skipped{role}` | issuer | CSRs skipped in the last run |
 
 ### Logs
