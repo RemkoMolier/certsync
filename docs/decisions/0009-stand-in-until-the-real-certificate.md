@@ -25,7 +25,7 @@ Services such as Postfix, Dovecot or nginx won't start, or start broken, when th
 
 ## Decision
 
-Chosen: option 1, much as Debian's snakeoil certificate lets services start. With stand-ins on, an invalid record in DNS, a refused answer or a failed lookup counts as none, so a forged answer can't keep services from starting either. Any valid certificate from DNS replaces the stand-in on the next run.
+Chosen: option 1, much as Debian's snakeoil certificate lets services start. With stand-ins on, an invalid record in DNS, a refused answer or a failed lookup counts as none, so a forged answer can't keep services from starting either. Any valid certificate from DNS replaces the stand-in on the next run. As after any certificate it installs, the client runs the certificate's reload commands after a stand-in, so a service still running with an expired or mismatched certificate picks the stand-in up. A reload command should leave a stopped service alone, as `systemctl try-reload-or-restart` does, so a first run on a new host, before its services start, doesn't fail.
 
 Stand-ins are the default, and can be turned off:
 

@@ -166,7 +166,8 @@ sequenceDiagram
     client->>client: write a new release, the leaf with every CA certificate followed, and switch with one rename
     client->>svc: run each reload command
   else nothing usable in place, no valid certificate in DNS, stand-ins on
-    client->>client: install a self-signed stand-in
+    client->>client: write a self-signed stand-in as a new release, and switch with one rename
+    client->>svc: run each reload command
   else otherwise
     client->>client: change nothing, report any failed check
   end
