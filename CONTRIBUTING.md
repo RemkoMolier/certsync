@@ -39,16 +39,19 @@ Only `status/ready` issues are picked up. Blocked is not a state: an issue with 
 ## How a change is made
 
 1. **One task, one branch, one pull request.** Tasks share a change only when they cannot work apart.
-2. **Open it as a draft** and link the issue it closes.
+2. **Open it as a draft** and link the issue it closes. Mark it ready only when every known finding is fixed or recorded as a follow-up.
 3. **Tests first.** Turn the acceptance criteria about behaviour into a list of tests, then work through it one failing test at a time ([DOD-4](docs/standards/definition-of-done.md#rules)).
-4. **Keep it small** ([DOD-8](docs/standards/definition-of-done.md#rules)).
+4. **Keep it small** ([DOD-8](docs/standards/definition-of-done.md#rules)). A change that grows too big is split into stacked pull requests, one concern each, merged in order; each passes the check on its own, and mentions or links a file only once a part before it, or itself, adds that file.
 5. **Commit** with [Conventional Commits](docs/standards/commits.md).
 6. **Say what you could not verify** in the pull request template's section for it ([DOD-9](docs/standards/definition-of-done.md#rules)).
 7. **Run `make check`** until it passes. CI runs the same command.
+8. **Get it reviewed.** An agent first asks a fresh agent, one that hasn't seen the work, for an independent review, then Copilot. It fixes or answers every finding and asks again until nothing that blocks or should be fixed is left; then the maintainer reviews.
 
 A change merges once its review passes and the check is green, and only the maintainer merges it. For a change with low complexity and low impact, the maintainer may turn on auto-merge instead of waiting; agents never merge or turn on auto-merge.
 
 Review comments use [Conventional Comments](https://conventionalcomments.org/): an `issue` blocks, and a `question` blocks until it is answered. Suggestions, nitpicks and notes don't block.
+
+Each finding is answered on its thread with the fix, naming the commit by its title, since rebasing changes the hashes; the thread is then resolved. A finding that needs a decision goes to the maintainer, one at a time and with a recommendation, and the decision is recorded where decisions live: on the RFC it changes, or in a new one.
 
 ## The check command
 
