@@ -65,5 +65,6 @@ certsync's value is that only the issuer holds credentials and no host's key tra
 
 ## References
 
+- [Security model](../explanation/security-model.md)
 - [RFC #7](https://github.com/RemkoMolier/certsync/issues/7), for SEC-17, [RFC #5](https://github.com/RemkoMolier/certsync/issues/5), for SEC-18, and [RFC #2](https://github.com/RemkoMolier/certsync/issues/2), for SEC-8's self-signed stand-in and its usable and trusted levels.
 - [OSPS Baseline](https://baseline.openssf.org/versions/2026-08-28)

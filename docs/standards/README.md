@@ -12,3 +12,4 @@ An ADR or standard settled with the maintainer in the initial design, before thi
 | [Commits](commits.md) | every commit |
 | [Issue fields](issue-fields.md) | issues, labels and templates |
 | [Security review](security-review.md) | every change |
+| [Record names and the hash input](record-names.md) | code that names records |

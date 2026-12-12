@@ -1,0 +1,49 @@
+---
+status: accepted
+date: 2026-12-10
+decided-in: RFC 12 in the first backlog
+---
+
+# 0005: Use the CSR folder as the issuer's database
+
+## Context and problem
+
+The issuer must know which certificates to get and keep: for which keys, with which names. It takes that from edge hosts, yet nothing may connect to it. Where does the issuer keep that list, and how does it change?
+
+## Decision drivers
+
+- Nothing listens on the issuer ([SEC-17](../standards/security-review.md#network)).
+- People can see and fix the list by hand.
+- The fewest moving parts.
+
+## Options considered
+
+1. A local folder of CSR files, read through Go's `io/fs`: the folder is the database, and each file a record.
+2. A database, such as SQLite, with commands to add and remove CSRs.
+3. An API on the issuer, in front of either.
+
+## Decision
+
+Chosen: option 1. The folder holds what the issuer should serve; the issuer's zone shows what it has published, and each run brings the zone in line with the folder.
+
+- Each CSR file is one certificate. Its names come from the CSR itself; there is no separate list of names.
+- File names only need to be unique: the issuer works out each CSR's HASH from its contents, and two files holding the same CSR count as one. Subfolders are allowed, to group CSRs.
+- Adding a file asks for a certificate; removing it retires the certificate, whose records the next run removes. Revoking is separate, through the `revoked/` folder.
+- How a file reaches the folder is outside certsync: by hand, a script, configuration management or a synced share.
+- A name is ordered only if its zone has the challenge CNAME ([ADR 0002](0002-single-issuer-zone.md)), so a CSR can't add names to what the issuer serves.
+
+### Consequences
+
+- Good: no listener, no schema, and nothing hidden: `ls` shows what the issuer serves, and any file tool edits it.
+- Good: `io/fs` lets another store, such as a Git repository, be plugged in later without changing the issuer.
+- Bad: carrying CSRs is the operator's job.
+- Bad: write access to the folder authorises issuing, for a key of the writer's choice, for every name that has the CNAME. Only trusted parties may write to it; a share every edge host can write to would let one compromised host get certificates for all delegated names. The [security model](../explanation/security-model.md) says so.
+
+## Options compared
+
+- A database: hides the list, and needs commands to change it.
+- An API: something must listen, which SEC-17 rules out.
+
+## More information
+
+- [Security model](../explanation/security-model.md)
