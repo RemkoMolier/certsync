@@ -19,7 +19,11 @@ func TestRun(t *testing.T) {
 	}{
 		{"no command", nil, 2, "", "usage:"},
 		{"help", []string{"help"}, 0, "usage:", ""},
-		{"known command", []string{"issuer"}, 1, "", "not implemented yet"},
+		{"-h", []string{"-h"}, 0, "usage:", ""},
+		{"--help", []string{"--help"}, 0, "usage:", ""},
+		{"issuer", []string{"issuer"}, 1, "", "not implemented yet"},
+		{"client", []string{"client"}, 1, "", "not implemented yet"},
+		{"csr", []string{"csr"}, 1, "", "not implemented yet"},
 		{"unknown command", []string{"frobnicate"}, 2, "", `unknown command "frobnicate"`},
 	}
 	for _, tt := range tests {
