@@ -1,0 +1,22 @@
+name: Spike
+description: An open question to investigate, time-boxed.
+labels: ["kind/spike"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What we need to find out, and why it blocks other work.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: What the spike delivers, such as a proof in the lab, a list of findings, or the RFCs, epics or tasks that follow.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        A spike stops at its appetite and reports what it found and what it would need to go on. The default is two hours of wall-clock time and 25 USD of model cost, whichever runs out first; a larger appetite is recorded on the issue.
