@@ -33,6 +33,8 @@ How the issuer and the client expose their status: the metrics file, the logs, a
   | `certsync_reload_pending{role,certificate}` | client | 1 while a reload is pending after a switch, so a service may still hold the previous certificate (SEC-20), else 0 |
   | `certsync_csrs_skipped{role}` | issuer | CSRs skipped in the last run |
 
+  The two success timestamps MUST keep their last value, read back from the previous metrics file, through runs without a newer success, so a failed single run or a restart doesn't reset them. Until the first success, they are left out.
+
 ### Logs
 
 - **STS-6.** Logs MUST be JSON lines on standard error, written with Go's `log/slog`, each with `time`, `level` and `msg`, and with `certificate`, `name` or `hash` where they apply.
