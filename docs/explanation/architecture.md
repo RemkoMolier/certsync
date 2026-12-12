@@ -116,7 +116,7 @@ sequenceDiagram
   op->>host: certsync client add mail --names … --dir … --reload …
   host-->>op: HASH.csr
   op->>dir: copy HASH.csr
-  issuer->>dir: read every CSR and the names it holds
+  issuer->>dir: read the whole folder, and check each CSR's signature, key and names
   issuer->>ddns: CNAME at _acme-challenge.NAME? (authoritative)
   ddns-->>issuer: NAME.challenge.ZONE
   issuer->>zone: CERT at HASH.cert.ZONE? (authoritative)
@@ -134,12 +134,14 @@ sequenceDiagram
   ddns-->>le: CNAME to NAME.challenge.ZONE
   le->>zone: TXT at NAME.challenge.ZONE
   le-->>issuer: certificate
+  issuer->>issuer: check it holds the CSR's key and exactly its names
   issuer->>zone: remove its TXT values
   issuer->>zone: CERT at KEYID.ca.ZONE for each CA certificate in its chain, from the root down, except a self-signed root
   issuer->>zone: last, the leaf: CERT at HASH.cert.ZONE, PTRs at NAME.idx.ZONE and KEYHASH.key.ZONE
+  issuer->>zone: walk every published chain as a client does, finish a half-done CA replacement, and order again any certificate whose chain doesn't verify
 ```
 
-A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, and the CA certificates that have expired or been replaced; a CA certificate that no chain reaches any more stays until it expires, so the zone itself is the issuer's state.
+A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, and the CA certificates that have expired or been replaced; a CA certificate that no chain reaches any more stays until it expires, so the zone itself is the issuer's state. It removes records only after reading the whole folder without error, and none from a folder that is missing, unreadable or empty ([SEC-9](../standards/security-review.md#what-certsync-may-write)). Since CA records are shared, it also walks every published chain each run, and repairs one a failure broke ([RN-13](../standards/record-names.md#ca-certificates)).
 
 ## Syncing
 
@@ -156,15 +158,15 @@ sequenceDiagram
   res->>zone: query
   zone-->>res: answer
   res-->>client: answer
-  client->>client: check key, exact names and validity
+  client->>client: check key, exact names, validity, and that it is a TLS server certificate
   opt it passes, and nothing usable is in place, the live one is a stand-in, or it is the live one or issued later
     loop up to four CA certificates, until a name holds no record
       client->>res: CERT at KEYID.ca.ZONE over TCP, KEYID from the Authority Key Identifier
       res-->>client: answer, through the issuer's zone
     end
-    client->>client: verify the chain against the roots the host trusts
+    client->>client: verify the chain for server authentication against the roots the host trusts
   end
-  alt every check passed, the chain included, and it isn't the live one on a chain no longer than before
+  alt every check passed, the chain included, and it isn't the live one, unless its chain verifies where the installed one doesn't, or is longer
     client->>client: write a new release, the leaf with every CA certificate followed, record a pending reload, and switch with one rename
   else nothing usable in place, no valid certificate in DNS, stand-ins on
     client->>client: write a self-signed stand-in as a new release, record a pending reload, and switch with one rename
