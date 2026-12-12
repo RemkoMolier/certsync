@@ -13,8 +13,8 @@ Services such as Postfix, Dovecot or nginx won't start, or start broken, when th
 ## Decision drivers
 
 - Dependent services start normally by default, on a new host as on an old one.
-- A real certificate is never replaced by anything worse.
-- No waiting and no guessing at time-outs.
+- A usable real certificate is never replaced by anything worse.
+- By default, no waiting and no time-out to guess.
 
 ## Options considered
 
@@ -44,5 +44,5 @@ The rules that keep a stand-in from doing harm, never over a usable real certifi
 ## Options compared
 
 - A local CA: a second private key on every host to guard, and a CA certificate that must never reach a trust store, for no gain on the host itself. A self-signed stand-in is what Debian's snakeoil certificate does too.
-- Waiting with a time-out: services that start after the client are held up, and the time-out is a guess.
+- Waiting with a time-out, by default: services that start after the client are held up on every new host, and the time-out is a guess. A deadline stays available, off by default, for a host that turns stand-ins off and uses `--no-missing`.
 - Nothing until the real certificate: services fail on every new host, and need restarting by hand. It stays available as the opt-out, for hosts that prefer it.
