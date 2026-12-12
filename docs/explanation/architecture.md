@@ -163,7 +163,7 @@ sequenceDiagram
     client->>client: verify the chain against the roots the host trusts
   end
   alt every check passed, the chain included
-    client->>client: write a new release, the leaf with every CA certificate found, and switch with one rename
+    client->>client: write a new release, the leaf with every CA certificate followed, and switch with one rename
     client->>svc: run each reload command
   else nothing installed, no valid certificate in DNS, stand-ins on
     client->>client: install a self-signed stand-in
@@ -172,7 +172,7 @@ sequenceDiagram
   end
 ```
 
-The client gets the CA certificates from the issuer's zone too, following each certificate's Authority Key Identifier through at most four of them, and makes no other network request ([SEC-6 and SEC-7](../standards/security-review.md#what-certsync-may-write), [RN-15](../standards/record-names.md#ca-certificates)). It installs every CA certificate it found, so each host serves the chain Let's Encrypt chose, and accepts it only if it verifies against the roots the host already trusts. A forged CA certificate fails that check; the [security model](security-model.md) explains.
+The client gets the CA certificates from the issuer's zone too, following each certificate's Authority Key Identifier through at most four of them, and makes no other network request ([SEC-6 and SEC-7](../standards/security-review.md#what-certsync-may-write), [RN-15](../standards/record-names.md#ca-certificates)). It installs every CA certificate it followed, so each host serves the chain Let's Encrypt chose, and accepts it only if it verifies against the roots the host already trusts. A forged CA certificate fails that check; the [security model](security-model.md) explains.
 
 The stand-in lets services start on a new host before the issuer has published the real certificate. Stand-ins are on by default and can be turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). A stand-in is self-signed with the host's own key. A stand-in goes only where nothing is installed, and any valid certificate from DNS replaces it.
 
