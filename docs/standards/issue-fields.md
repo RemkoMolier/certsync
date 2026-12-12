@@ -16,7 +16,7 @@ What each issue holds and where: labels for the workflow fields, GitHub's own li
 
 - **ISS-1.** Labels MUST be the source of truth for an issue's kind, complexity, impact and state.
 - **ISS-2.** Each label scope MUST hold at most one label per issue. Once triage is over, an issue MUST have one `kind/`, one `complexity/`, one `impact/` and one `status/` label; requests need no complexity or impact. An issue with no `status/` label counts as new.
-- **ISS-3.** `status/` labels and `design/approved` MUST be set only by a maintainer or the project's bot. A function removes any that someone else set.
+- **ISS-3.** `status/` labels and `design/approved` MUST be set only by a maintainer or the project's bot. A planned function will remove any that someone else set.
 - **ISS-4.** Parent and blocked-by MUST use GitHub's sub-issues and blocked-by links, never text in the body.
 - **ISS-5.** Anything GitHub cannot store, such as a spike's appetite above the default of two hours and 25 USD, MUST go in one comment written by the bot, as a short YAML block. An issue's author cannot edit someone else's comment.
 - **ISS-6.** The issue body MUST hold only what the author writes: the problem, the acceptance criteria and, where needed, the design.
