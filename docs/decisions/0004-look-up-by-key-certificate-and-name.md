@@ -37,7 +37,7 @@ The [record names standard](../standards/record-names.md) has the exact names.
 
 ### Consequences
 
-- Good: `dig PTR mail.example.org.idx.ZONE` lists every certificate for the name, and `dig PTR KEYHASH.key.ZONE` every certificate for a key; backlog spike 15 confirmed PTR lists through unbound.
+- Good: `dig PTR mail.example.org.idx.ZONE` lists every certificate for the name, and `dig PTR KEYHASH.key.ZONE` every certificate for a key; backlog spike 15 found, in the lab, that PTR lists work through unbound, which stays provisional until the spike is finished and published ([ADR 0001](0001-deliver-certificates-through-dns.md)).
 - Good: adding or removing one certificate changes a few records, not a shared list.
 - Bad: more records for the issuer to keep in step; each run's reconcile step removes those whose certificate is gone.
 
