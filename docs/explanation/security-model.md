@@ -9,7 +9,7 @@ certsync moves only public data, keeps each secret in one place, and makes the c
 | CSR | edge host | issuer's CSR folder | no: a public key and names |
 | Challenge TXT value | issuer | issuer's zone | no, and gone after the order |
 | Certificate | issuer | issuer's zone, then edge host | no: certificates are public, and every one is in Certificate Transparency logs anyway |
-| Intermediate certificate | the certificate's CA Issuers URL, over plain HTTP | edge host | no |
+| CA certificates above each leaf, the root excepted | issuer | issuer's zone, then edge host | no: they are public, and the client checks every chain against the roots the host already trusts |
 | PTR indexes, by name and by key | issuer | issuer's zone | no: they list what Certificate Transparency logs already show, and CT search services such as crt.sh find certificates by name and by key |
 
 No private key and no credential travels. A host's private key never leaves the host.
@@ -46,16 +46,16 @@ That is why nothing connects to the issuer: like every part of certsync, it only
 
 The client looks up its certificate through the host's ordinary resolver. An attacker who controls those answers can:
 
-- **Withhold or delay** the record, so renewals stall. The client keeps what it has, and its metrics file records when the installed certificate expires (STS-5), so the operator's monitoring can warn in time; the example alert rules the repository will ship show one way. If the host's resolver validates DNSSEC and the issuer's zone is signed, an attacker off the path can't forge answers; one who controls the resolver can still withhold them.
+- **Withhold or delay** the record, or a CA certificate it needs, so renewals stall. The client keeps what it has, and its metrics file records when the installed certificate expires (STS-5), so the operator's monitoring can warn in time; the example alert rules the repository will ship show one way. If the host's resolver validates DNSSEC and the issuer's zone is signed, an attacker off the path can't forge answers; one who controls the resolver can still withhold them.
 - **Replay an older certificate.** The client ignores it, because it installs only a certificate that expires later than the live one.
-- **Make the client fetch one URL of the attacker's choosing.** A host's public key and names are public: they are in its CSR and in Certificate Transparency logs. So an attacker can make a certificate, signed by any key, that carries them and passes the checks the client makes before fetching, with any CA Issuers URL in it. The client then makes one HTTP GET to that URL per run: plain HTTP only, following no redirects, with a size and time limit, and not to loopback, link-local or private addresses ([SEC-7](../standards/security-review.md#what-certsync-may-write)). Without that last limit, the request could reach a device on the host's own network. The chain check then rejects the certificate. Delivering the intermediate through DNS as well would remove this fetch, and is a candidate for an RFC.
+- **Serve a forged CA certificate.** The chain must end at a root the host already trusts, and the client never treats a certificate from DNS as one, so a forged CA certificate fails the chain check. The client sends nothing but DNS queries: it never fetches what a certificate points to, such as its CA Issuers URL ([SEC-7](../standards/security-review.md#what-certsync-may-write)), so a forged certificate can't make it reach anywhere else.
 
 They cannot get a bad certificate installed. The client installs a certificate from DNS only if:
 
 1. it holds the host's own public key, so it is useless without the private key, which never left the host;
 2. it carries exactly the configured names, no more and no fewer;
 3. it is valid now;
-4. it chains to a root the host trusts;
+4. it chains to a root the host trusts, through CA certificates from the issuer's zone;
 5. it expires later than the live certificate, or the live one is a stand-in.
 
 A forged record fails at least one of these, so the client changes nothing and reports it.

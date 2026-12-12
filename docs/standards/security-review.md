@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: ["**/*"]
-decided-in: the initial design, before the RFC process; SEC-17 from https://github.com/RemkoMolier/certsync/issues/7, SEC-18 from https://github.com/RemkoMolier/certsync/issues/5, SEC-8's self-signed stand-in and its usable and trusted levels from https://github.com/RemkoMolier/certsync/issues/2
+decided-in: the initial design, before the RFC process; SEC-17 from https://github.com/RemkoMolier/certsync/issues/7, SEC-18 from https://github.com/RemkoMolier/certsync/issues/5, SEC-8's self-signed stand-in and its usable and trusted levels from https://github.com/RemkoMolier/certsync/issues/2, SEC-6's chain and SEC-7 from https://github.com/RemkoMolier/certsync/issues/14
 ---
 
 # Security review
@@ -23,8 +23,8 @@ What every change is reviewed for, by people and by functions, on top of the def
 ### What certsync may write
 
 - **SEC-5.** The issuer MUST write only to its own zone, and only TXT, CERT and PTR records.
-- **SEC-6.** The client MUST NOT install a certificate from DNS unless it holds the host's key and exactly the configured names, is valid now, chains to a trusted root, and either no usable certificate is in place (SEC-8), the live certificate is a stand-in, or it was issued later than the live certificate, by its notBefore time. An answer with more than one CERT record MUST be refused.
-- **SEC-7.** The client MUST check a certificate's key, names and validity before it fetches anything the certificate points to, such as its CA Issuers URL. It MUST fetch that over plain HTTP only, as CA Issuers URLs are, following no redirects, with a size and time limit, and SHOULD NOT fetch from loopback, link-local or private addresses. That bounds a forged certificate to one small request per certificate per run; it doesn't prevent it.
+- **SEC-6.** The client MUST NOT install a certificate from DNS unless it holds the host's key and exactly the configured names, is valid now, chains to a root in the host's trust store through CA certificates from the issuer's zone, at most three of them above the leaf, and either no usable certificate is in place (SEC-8), the live certificate is a stand-in, or it was issued later than the live certificate. An answer for a certificate's own name with more than one CERT record MUST be refused.
+- **SEC-7.** The client MUST NOT fetch anything a certificate points to, such as its CA Issuers URL. It gets CA certificates only from the issuer's zone ([RN-12](record-names.md#ca-certificates)), and MUST NOT treat any certificate from DNS as a trusted root.
 - **SEC-8.** A certificate in place is usable when it holds the host's key and exactly the configured names and is valid now, and trusted when it is usable and chains to a root in the host's trust store; a stand-in is usable, never trusted. The client MUST install a stand-in only where no usable certificate is in place and DNS has no valid certificate, MUST NOT put one over a usable real certificate, and MUST NOT add a stand-in to the host's trust store. A stand-in MUST be self-signed with the host's own key, with basicConstraints CA:FALSE and a keyUsage extension that holds digitalSignature, and keyEncipherment for an RSA key, but not keyCertSign or cRLSign, so it can't sign other certificates. The client MUST treat any self-signed certificate it finds in place, one whose signature verifies with its own public key, as a stand-in, never as a real certificate.
 - **SEC-9.** A failure MUST leave the last working state in place: no partial install, and no removed record that still matches a CSR, unless its key was revoked.
 - **SEC-10.** The docs MUST say that write access to the issuer's CSR folder authorises issuing for every delegated name, so only trusted parties may have it.
@@ -66,5 +66,5 @@ certsync's value is that only the issuer holds credentials and no host's key tra
 ## References
 
 - [Security model](../explanation/security-model.md)
-- [RFC #7](https://github.com/RemkoMolier/certsync/issues/7), for SEC-17, [RFC #5](https://github.com/RemkoMolier/certsync/issues/5), for SEC-18, and [RFC #2](https://github.com/RemkoMolier/certsync/issues/2), for SEC-8's self-signed stand-in and its usable and trusted levels.
+- [RFC #7](https://github.com/RemkoMolier/certsync/issues/7), for SEC-17, [RFC #5](https://github.com/RemkoMolier/certsync/issues/5), for SEC-18, [RFC #2](https://github.com/RemkoMolier/certsync/issues/2), for SEC-8's self-signed stand-in and its usable and trusted levels, and [RFC #14](https://github.com/RemkoMolier/certsync/issues/14), for SEC-6's chain and SEC-7.
 - [OSPS Baseline](https://baseline.openssf.org/versions/2026-08-28)
