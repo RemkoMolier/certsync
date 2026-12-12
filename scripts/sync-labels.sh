@@ -8,7 +8,12 @@ set -eu
 
 file="${1:-.github/labels.json}"
 
-jq -c '.[]' "$file" | while read -r label; do
+# Read the whole file first: in a pipeline, a missing or malformed file
+# would fail only jq, and the run would still succeed.
+labels=$(jq -c '.[]' "$file")
+
+printf '%s\n' "$labels" | while read -r label; do
+	[ -n "$label" ] || continue
 	name=$(printf '%s' "$label" | jq -r .name)
 	color=$(printf '%s' "$label" | jq -r .color)
 	description=$(printf '%s' "$label" | jq -r .description)
