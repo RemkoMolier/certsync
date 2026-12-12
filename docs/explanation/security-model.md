@@ -20,6 +20,7 @@ No private key and no credential travels. A host's private key never leaves the 
 | --- | --- | --- | --- |
 | Host private key | each edge host, readable by its owner only | use the host's certificates | never leaves the host |
 | Write access to the CSR folder | whoever carries CSRs to the issuer | get a certificate, for a key of their choice, for any name that has the challenge CNAME | who can write to the folder, which the transport decides |
+| Write access to the issuance record | the issuer's own user only | choose which of the certificates it got are published, hold back renewals, or hide certificates from revocation | the folder's permissions; it holds no keys, and never sits on the share that carries CSRs |
 | ACME account key | issuer | order and revoke certificates for names whose challenge it can answer | CAA `accounturi` pins issuance to this account |
 | Zone update key (TSIG) | issuer | write TXT, CERT and PTR in the issuer's zone, and transfer it | the DNS server's policy: that zone, and where the server supports it, as Knot and BIND do, those record types only |
 | Credentials for the domains' zones | the zones' owner | change the domains' zones, and so which names have the CNAME | outside certsync |
@@ -74,7 +75,7 @@ With stand-ins on, the default, a forged record therefore can't keep a new host'
 
 ## Failure keeps what works
 
-- The issuer removes a certificate's record only when no CSR matches it any more or its key was revoked, and a CA certificate's only once it has expired or been replaced by a newer one for the same key, so a failed run never takes a working certificate away. It writes a certificate's records from the root down to the leaf, so on the authoritative servers every name a client follows already holds its record, and it replaces a CA record in one atomic update, or, where the DNS provider can't, by adding the new one before removing the old. Through resolver caches, the zone is only eventually consistent, so a client can still meet an older CA record or a cached "no such name" for a while ([RN-13](../standards/record-names.md#ca-certificates)).
+- The issuer removes a certificate's record only when no CSR matches it any more or its key was revoked, and a CA certificate's only once it has expired or been replaced by the one RN-12 prefers for the same key, so a failed run never takes a working certificate away. It writes a certificate's records from the root down to the leaf, so on the authoritative servers every name a client follows already holds its record, and it replaces a CA record in one atomic update, or, where the DNS provider can't, by adding the new one before removing the old. Through resolver caches, the zone is only eventually consistent, so a client can still meet an older CA record or a cached "no such name" for a while ([RN-13](../standards/record-names.md#ca-certificates)).
 - The client writes each certificate as a new release and switches to it with one rename, so a service never sees a half-written file. The two releases before it stay, for rollback.
 
 ## Revocation

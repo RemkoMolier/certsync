@@ -1,7 +1,7 @@
 ---
 status: accepted
-date: 2026-12-10
-decided-in: RFC 12 in the first backlog
+date: 2026-12-12
+decided-in: RFC 12 in the first backlog; the issuance record from the maintainer's review of https://github.com/RemkoMolier/certsync/pull/12
 ---
 
 # 0005: Use the CSR folder as the issuer's database
@@ -24,7 +24,7 @@ The issuer must know which certificates to get and keep: for which keys, with wh
 
 ## Decision
 
-Chosen: option 1. The folder holds what the issuer should serve; the issuer's zone shows what it has published, and each run brings the zone in line with the folder. Beside them, the issuer keeps an issuance record: a folder of its own with every certificate and chain it got from Let's Encrypt, written before it publishes them and kept until each certificate expires. It publishes from that record, so a publish that failed, or a CA record that broke, is redone without a new order ([RN-13](../standards/record-names.md#ca-certificates)); nothing in it whose key is revoked is ever published again.
+Chosen: option 1. The folder holds what the issuer should serve; the issuer's zone shows what it has published, and each run brings the zone in line with the folder. Beside them, the issuer keeps an issuance record: a folder of its own with every certificate and chain it got from Let's Encrypt, written before it publishes them and kept until each certificate expires. It holds no keys, and only the issuer's own user may write to it, so it never sits on the share that carries CSRs. It publishes from that record, so a publish that failed, or a CA record that broke, is redone without a new order ([RN-13](../standards/record-names.md#ca-certificates)); nothing in it whose key is revoked is ever published again.
 
 - Each CSR file is one certificate. Its names come from the CSR itself; there is no separate list of names. The issuer checks each CSR's signature, key and names, and each certificate it gets back against its CSR, before publishing ([SEC-19](../standards/security-review.md#what-certsync-may-write), [RN-1](../standards/record-names.md#names)).
 - File names only need to be unique: the issuer works out each CSR's HASH from its contents, and two files holding the same CSR count as one. Subfolders are allowed, to group CSRs.
@@ -38,7 +38,8 @@ Chosen: option 1. The folder holds what the issuer should serve; the issuer's zo
 - Good: `io/fs` lets another store, such as a Git repository, be plugged in later without changing the issuer.
 - Good: a failed publish or a broken chain costs no new order, and revocation finds every certificate the issuer got.
 - Bad: carrying CSRs is the operator's job.
-- Bad: the issuer keeps local state besides the zone, its issuance record, which moves with the CSR folder when the issuer does.
+- Bad: the issuer keeps local state besides the zone, its issuance record, which moves with the CSR folder, the revocation list and the account key when the issuer does.
+- Bad: losing the record costs every CSR a new order, none of them exempt from Let's Encrypt's rate limits, so the limit of certificates per registered domain can bite; and revocation then falls back to the key index in DNS and Certificate Transparency logs. A backup avoids both.
 - Bad: emptying the folder retires nothing, so the last certificate's records are removed by hand.
 - Bad: a folder that reads without error but is incomplete, such as a share half-way through a sync or stale files under a mount point whose share isn't mounted, retires every certificate whose CSR it lacks. Once the files are back, the issuer publishes those that haven't expired again from its issuance record, without a new order.
 - Bad: write access to the folder authorises issuing, for a key of the writer's choice, for every name that has the CNAME. Only trusted parties may write to it; a share every edge host can write to would let one compromised host get certificates for all delegated names. The [security model](../explanation/security-model.md) says so.
