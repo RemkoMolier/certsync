@@ -57,6 +57,7 @@ flowchart TB
     issuer["certsync issuer<br/>[Go binary]<br/>reads CSRs, orders, publishes"]
     csrdir[("CSR folder<br/>[files]<br/>one CSR per certificate")]
     revoked[("revoked folder<br/>[files]<br/>revoked keys")]
+    record[("issuance record<br/>[files]<br/>every certificate and chain it got")]
     keys[("account key, DNS update key<br/>[files, CERTSYNC_ environment]")]
   end
   subgraph edge["Each edge host"]
@@ -70,6 +71,7 @@ flowchart TB
 
   csrdir --> issuer
   revoked --> issuer
+  issuer <--> record
   keys --> issuer
   issuer -- "ACME, DNS-01, ARI" --> le
   issuer -- "RFC 2136 with TSIG:<br/>TXT, CERT, PTR only" --> zone
@@ -81,7 +83,7 @@ flowchart TB
 
 | Part | Holds | Talks to |
 | --- | --- | --- |
-| Issuer | the ACME account key, the zone's update key, the CSR and revoked folders | Let's Encrypt, the zone's primary server, the domains' authoritative servers (read only) |
+| Issuer | the ACME account key, the zone's update key, the CSR and revoked folders, its issuance record | Let's Encrypt, the zone's primary server, the domains' authoritative servers (read only) |
 | Issuer's zone | challenge TXT records, one CERT record per certificate, the CA certificates above them, the PTR indexes by key and by name | nobody; it answers queries |
 | Client | the host's private key and its config | the host's resolver, local services |
 
@@ -109,6 +111,7 @@ sequenceDiagram
   participant host as certsync client add
   participant dir as CSR folder
   participant issuer as certsync issuer
+  participant rec as Issuance record
   participant ddns as Domain's DNS
   participant zone as Issuer's zone
   participant le as Let's Encrypt
@@ -119,13 +122,13 @@ sequenceDiagram
   issuer->>dir: read the whole folder, and check each CSR's signature, key and names
   issuer->>ddns: CNAME at _acme-challenge.NAME? (authoritative)
   ddns-->>issuer: NAME.challenge.ZONE
-  issuer->>zone: CERT at HASH.cert.ZONE? (authoritative)
-  zone-->>issuer: none, or the published certificate
-  opt a certificate is published
+  issuer->>rec: newest certificate for this CSR?
+  rec-->>issuer: none, or one with its chain
+  opt it holds one
     issuer->>le: renewal window for that certificate (ARI)
     le-->>issuer: renew now, or later
   end
-  issuer->>le: order the CSR's names, if none or due
+  issuer->>le: order the CSR's names, if none or due, naming the one a renewal replaces
   le-->>issuer: one DNS-01 challenge per name
   issuer->>zone: add TXT at NAME.challenge.ZONE
   issuer->>zone: wait until every authoritative server serves it
@@ -135,13 +138,14 @@ sequenceDiagram
   le->>zone: TXT at NAME.challenge.ZONE
   le-->>issuer: certificate
   issuer->>issuer: check it holds the CSR's key and exactly its names
+  issuer->>rec: keep the certificate and its chain
   issuer->>zone: remove its TXT values
   issuer->>zone: CERT at KEYID.ca.ZONE for each CA certificate in its chain, from the root down, except a self-signed root
   issuer->>zone: last, the leaf: CERT at HASH.cert.ZONE, PTRs at NAME.idx.ZONE and KEYHASH.key.ZONE
-  issuer->>zone: walk every published chain as a client does, finish a half-done CA replacement, and order again any certificate whose chain doesn't verify
+  issuer->>zone: walk every published chain on the authoritative servers, finish a half-done CA replacement, and publish again from the record what isn't published or doesn't verify
 ```
 
-A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, and the CA certificates that have expired or been replaced; a CA certificate that no chain reaches any more stays until it expires, so the zone itself is the issuer's state. It retires certificates only after reading the whole folder without error, and none from a folder that is missing, unreadable or empty ([SEC-9](../standards/security-review.md#what-certsync-may-write)). Since CA records are shared, it also walks every published chain each run, and repairs one a failure broke ([RN-13](../standards/record-names.md#ca-certificates)).
+A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, and the CA certificates that have expired or been replaced; a CA certificate that no chain reaches any more stays until it expires. Besides the zone, the issuer keeps an issuance record: every certificate and chain it got, kept until each expires, from which it publishes ([ADR 0005](../decisions/0005-csr-folder-as-database.md)). It retires certificates only after reading the whole folder without error, and none from a folder that is missing, unreadable or empty ([SEC-9](../standards/security-review.md#what-certsync-may-write)). Since CA records are shared, it also walks every published chain each run, and repairs one a failure broke by publishing again from its issuance record, never by ordering ([RN-13](../standards/record-names.md#ca-certificates)).
 
 ## Syncing
 
