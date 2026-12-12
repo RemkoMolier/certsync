@@ -24,7 +24,7 @@ The issuer must know which certificates to get and keep: for which keys, with wh
 
 ## Decision
 
-Chosen: option 1. The folder holds what the issuer should serve; the issuer's zone shows what it has published, and each run brings the zone in line with the folder. Beside them, the issuer keeps an issuance record: a folder of its own with every certificate and chain it got from Let's Encrypt, written before it publishes them and kept until each certificate expires. It publishes from that record, so a publish that failed, or a CA record that broke, is redone without a new order ([RN-13](../standards/record-names.md#ca-certificates)).
+Chosen: option 1. The folder holds what the issuer should serve; the issuer's zone shows what it has published, and each run brings the zone in line with the folder. Beside them, the issuer keeps an issuance record: a folder of its own with every certificate and chain it got from Let's Encrypt, written before it publishes them and kept until each certificate expires. It publishes from that record, so a publish that failed, or a CA record that broke, is redone without a new order ([RN-13](../standards/record-names.md#ca-certificates)); nothing in it whose key is revoked is ever published again.
 
 - Each CSR file is one certificate. Its names come from the CSR itself; there is no separate list of names. The issuer checks each CSR's signature, key and names, and each certificate it gets back against its CSR, before publishing ([SEC-19](../standards/security-review.md#what-certsync-may-write), [RN-1](../standards/record-names.md#names)).
 - File names only need to be unique: the issuer works out each CSR's HASH from its contents, and two files holding the same CSR count as one. Subfolders are allowed, to group CSRs.
