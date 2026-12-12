@@ -43,7 +43,7 @@ CAA is looked up from a name towards the root, and the first record found decide
 
 ## Options compared
 
-- Credentials per provider: many powerful credentials in one place, `IGNORE` rules in every domain, and DNSControl would need to read CERT records, which it documents no support for.
+- Credentials per provider: many powerful credentials in one place, and `IGNORE` rules in every domain.
 - The issuer writing the CNAMEs: it would need credentials for the domains' zones, or its input would decide their records through a generated file.
 - HTTP-01: needs each name to reach a host on port 80, rules out wildcards, and puts an ACME client on every host.
 
