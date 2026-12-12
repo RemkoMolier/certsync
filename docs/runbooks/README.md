@@ -6,7 +6,7 @@ A runbook changes only when something in it turns out to be wrong or out of date
 
 ## Planned
 
-The alerts are examples: the repository will ship Prometheus rules for them in `contrib/prometheus/`. What to alert on is the operator's choice.
+The alerts are examples: the repository will ship Prometheus rules for them in `contrib/prometheus/`, built on the [status and logs standard](../standards/status-and-logs.md). What to alert on is the operator's choice.
 
 | Runbook | Trigger |
 | --- | --- |

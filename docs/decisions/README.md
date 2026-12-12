@@ -13,3 +13,7 @@ An ADR or standard settled with the maintainer in the initial design, before thi
 | [0003](0003-identify-each-csrs-certificate.md) | Identify each CSR's certificate uniquely | accepted |
 | [0004](0004-look-up-by-key-certificate-and-name.md) | Look up certificates by key, by certificate and by domain name | accepted |
 | [0005](0005-csr-folder-as-database.md) | Use the CSR folder as the issuer's database | accepted |
+| [0006](0006-single-binary.md) | Build a single binary | accepted |
+| [0007](0007-status-as-metrics-and-logs.md) | Expose status as metrics in a file and as structured logs | accepted |
+| [0008](0008-run-once-or-as-daemon.md) | Run once by default, as a daemon on request | accepted |
+| [0009](0009-stand-in-until-the-real-certificate.md) | Install a stand-in certificate until the real one arrives | accepted |
