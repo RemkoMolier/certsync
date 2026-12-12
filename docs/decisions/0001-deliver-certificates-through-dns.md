@@ -42,7 +42,7 @@ For the records, option 1: each certificate sits in one CERT record ([RFC 4398](
 
 The CA certificates above the leaf sit in CERT records of their own, named by their key identifier: every one in the chain Let's Encrypt returns, except a self-signed root, so cross-signed ones are published too. Every certificate names its issuer's key in its Authority Key Identifier ([RFC 5280](https://www.rfc-editor.org/rfc/rfc5280#section-4.2.1.1)), so the client follows those names up the chain without being told where to look, up to four CA certificates, and fetches nothing over HTTP. A handful of these records serve every certificate in the zone.
 
-The client installs the leaf with every CA certificate it found, in order, so each host serves the chain Let's Encrypt chose whatever its own trust store holds. It accepts that chain only if it verifies against the roots the host already trusts; a root never comes from DNS. Where the records sit, and what they are called, are ADRs [0002](0002-single-issuer-zone.md) and [0003](0003-identify-each-csrs-certificate.md) and the [record names standard](../standards/record-names.md).
+The client installs the leaf with every CA certificate it followed, in order, so each host serves the chain Let's Encrypt chose whatever its own trust store holds. It accepts that chain only if it verifies against the roots the host already trusts; a root never comes from DNS. Where the records sit, and what they are called, are ADRs [0002](0002-single-issuer-zone.md) and [0003](0003-identify-each-csrs-certificate.md) and the [record names standard](../standards/record-names.md).
 
 ### Consequences
 
