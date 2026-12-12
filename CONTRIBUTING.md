@@ -63,7 +63,7 @@ It runs gofmt, go vet, staticcheck, govulncheck, the tests, a licence check on e
 
 ## Branch protection
 
-`main` takes changes only through pull requests that pass `check` against the latest `main` and have every conversation resolved, and merge by squash or rebase. No approval is required while agents push from the maintainer's own account, since GitHub lets nobody approve their own pull request; merging is the maintainer's act instead. A squash merge takes the pull request's title and description as its commit message, so an agent's trailers at the end of the description reach `main` ([COM-11](docs/standards/commits.md#merging)); an admin sets that under Settings → General → Pull Requests. The rules live in [.github/rulesets/main.json](.github/rulesets/main.json). The file does nothing by itself: an admin imports it under Settings → Rules → Rulesets, and imports it again after every change to it.
+Under its ruleset, `main` takes changes only through pull requests that pass `check` against the latest `main` and have every conversation resolved, and merge by squash or rebase. No approval is required while agents push from the maintainer's own account, since GitHub lets nobody approve their own pull request; merging is the maintainer's act instead. A squash merge must take the pull request's title and description as its commit message, so an agent's trailers at the end of the description reach `main` ([COM-11](docs/standards/commits.md#merging)); an admin sets that under Settings → General → Pull Requests. The rules live in [.github/rulesets/main.json](.github/rulesets/main.json). The file does nothing by itself: an admin imports it under Settings → Rules → Rulesets, and imports it again after every change to it.
 
 ## Definition of done
 

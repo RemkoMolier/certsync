@@ -36,7 +36,7 @@ How commit messages are written, for people and agents alike, and the trailers a
 ### Merging
 
 - **COM-10.** A pull request MUST merge by squash or rebase, never with a merge commit, so that every commit on `main` follows these rules. Each commit SHOULD pass `make check` on its own, since a rebase merge puts every one on `main`. A pull request's title MUST follow COM-1 to COM-4, since a squash merge turns it into the commit's summary.
-- **COM-11.** An agent's pull request description MUST end with the trailers of COM-8. The repository squashes with the pull request's title and description as the commit message, so the trailers reach `main` once, at the end.
+- **COM-11.** An agent's pull request description MUST end with the trailers of COM-8. The repository MUST be set to squash with the pull request's title and description as the commit message, so the trailers reach `main` once, at the end. Where an agent's tooling adds a footer below them, the maintainer MAY remove it in the squash dialog. Git reads trailers only from a message's last paragraph, so left in, the footer turns them into plain text, which a search such as `git log --grep=Assisted-by` still finds.
 
 ## Rationale
 
