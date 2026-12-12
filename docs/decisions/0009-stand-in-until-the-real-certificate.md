@@ -25,7 +25,7 @@ Services such as Postfix, Dovecot or nginx won't start, or start broken, when th
 
 ## Decision
 
-Chosen: option 1, much as Debian's snakeoil certificate lets services start. With stand-ins on, an invalid record in DNS counts as none, so a forged answer can't keep services from starting either. Any valid certificate from DNS replaces the stand-in on the next run.
+Chosen: option 1, much as Debian's snakeoil certificate lets services start. With stand-ins on, an invalid record in DNS, a refused answer or a failed lookup counts as none, so a forged answer can't keep services from starting either. Any valid certificate from DNS replaces the stand-in on the next run.
 
 Stand-ins are the default, and can be turned off:
 

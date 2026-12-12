@@ -94,7 +94,7 @@ Both the issuer and the client run once by default and exit, which suits cron jo
 | `_acme-challenge.NAME`, in the domain's own zone | CNAME to `NAME.challenge.ZONE` | you, with your DNS tooling | Let's Encrypt, and the issuer's check |
 | `NAME.challenge.ZONE` | TXT, only during an order | issuer | Let's Encrypt |
 | `HASH.cert.ZONE` | one CERT record with the certificate | issuer | client |
-| `KEYID.ca.ZONE` | one CERT record for each CA certificate with that key identifier, above a published certificate, except a self-signed root | issuer | client |
+| `KEYID.ca.ZONE` | one CERT record: the CA certificate with that key identifier from the newest chain, above a published certificate, never a self-signed root | issuer | client |
 | `NAME.idx.ZONE` | PTR to each `HASH.cert.ZONE` holding NAME | issuer | people, monitoring |
 | `KEYHASH.key.ZONE` | PTR to each `HASH.cert.ZONE` for that key | issuer | people, monitoring |
 
@@ -156,7 +156,7 @@ sequenceDiagram
   res-->>client: answer
   client->>client: check key, exact names and validity
   opt it passes, and nothing is installed, the live one is a stand-in, or it expires later than the live one
-    loop up to four CA certificates, while a name holds a matching record
+    loop up to four CA certificates, until a name holds no record
       client->>res: CERT at KEYID.ca.ZONE over TCP, KEYID from the Authority Key Identifier
       res-->>client: answer, through the issuer's zone
     end
@@ -172,7 +172,7 @@ sequenceDiagram
   end
 ```
 
-The client gets the CA certificates from the issuer's zone too, following each certificate's Authority Key Identifier through at most four of them, and makes no other network request ([SEC-6 and SEC-7](../standards/security-review.md#what-certsync-may-write), [RN-15](../standards/record-names.md#ca-certificates)). It installs every CA certificate it followed, so each host serves the chain Let's Encrypt chose, and accepts it only if it verifies against the roots the host already trusts. A forged CA certificate fails that check; the [security model](security-model.md) explains.
+The client gets the CA certificates from the issuer's zone too, following each certificate's Authority Key Identifier through at most four of them, and makes no other network request ([SEC-6 and SEC-7](../standards/security-review.md#what-certsync-may-write), [RN-15](../standards/record-names.md#ca-certificates)). It installs every CA certificate it followed, so each host serves the chain Let's Encrypt chose, and accepts it only if it verifies against the roots the host already trusts. Each key identifier holds one record, so the client never chooses, and a failed lookup or a refused answer installs nothing: on a new host it counts as no valid certificate, so the stand-in goes in. A forged CA certificate fails the chain check; the [security model](security-model.md) explains.
 
 The stand-in lets services start on a new host before the issuer has published the real certificate. Stand-ins are on by default and can be turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). A stand-in is self-signed with the host's own key. A stand-in goes only where nothing is installed, and any valid certificate from DNS replaces it.
 
