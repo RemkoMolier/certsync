@@ -1,7 +1,7 @@
 ---
 status: accepted
 date: 2026-12-10
-decided-in: https://github.com/RemkoMolier/certsync/issues/2
+decided-in: https://github.com/RemkoMolier/certsync/issues/2; a failed lookup counting as none by https://github.com/RemkoMolier/certsync/issues/14
 ---
 
 # 0009: Install a stand-in certificate until the real one arrives
