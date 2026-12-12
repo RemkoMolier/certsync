@@ -134,7 +134,7 @@ sequenceDiagram
   end
   issuer->>le: order the CSR's names, if none or due, naming the one a renewal replaces, or not if refused as already replaced
   le-->>issuer: the order, with one DNS-01 challenge per name
-  issuer->>rec: keep the order's URL, so a later run can finish it
+  issuer->>rec: keep the order's URL and a copy of its CSR, so a later run can finish it
   issuer->>zone: add TXT at NAME.challenge.ZONE
   issuer->>zone: wait until every authoritative server serves it
   issuer->>le: ready
@@ -150,7 +150,7 @@ sequenceDiagram
   issuer->>zone: walk every published chain on the authoritative servers, finish a half-done CA replacement, and publish again from the record what isn't published or doesn't verify, unless its key is revoked or a later one is published
 ```
 
-A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, and the CA certificates that have expired or been replaced; a CA certificate that no chain reaches any more stays until it expires. Besides the zone, the issuer keeps an issuance record: every certificate and chain it got, kept until each expires, and each order until it is finished, from which it publishes ([ADR 0005](../decisions/0005-csr-folder-as-database.md)). It retires certificates only after reading the whole folder without error, and none from a folder that is missing, unreadable or empty ([SEC-9](../standards/security-review.md#what-certsync-may-write)). Since CA records are shared, it also walks every published chain each run, and repairs one a failure broke by publishing again from its issuance record, never by ordering ([RN-13](../standards/record-names.md#ca-certificates)).
+A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, and the CA certificates that have expired or been replaced; a CA certificate that no chain reaches any more stays until it expires. Besides the zone, the issuer keeps an issuance record: every certificate and chain it got, kept until each expires, and each order with a copy of its CSR until it is finished, from which it publishes ([ADR 0005](../decisions/0005-csr-folder-as-database.md)). It retires certificates only after reading the whole folder without error, and none from a folder that is missing, unreadable or empty ([SEC-9](../standards/security-review.md#what-certsync-may-write)). Since CA records are shared, it also walks every published chain each run, and repairs one a failure broke by publishing again from its issuance record, never by ordering ([RN-13](../standards/record-names.md#ca-certificates)).
 
 ## Syncing
 
