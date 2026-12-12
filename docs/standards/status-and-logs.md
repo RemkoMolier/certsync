@@ -54,7 +54,7 @@ certsync_certificate_expiry_timestamp_seconds{role="client",certificate="mail"} 
 
 ## Checks
 
-The tests parse the metrics file with a Prometheus text parser and check the names in STS-5. The reviewer judges the rest.
+The tests will parse the metrics file with a Prometheus text parser and check the names in STS-5. The reviewer judges the rest.
 
 ## References
 
