@@ -26,7 +26,7 @@ The issuer must know which certificates to get and keep: for which keys, with wh
 
 Chosen: option 1. The folder holds what the issuer should serve; the issuer's zone shows what it has published, and each run brings the zone in line with the folder.
 
-- Each CSR file is one certificate. Its names come from the CSR itself; there is no separate list of names.
+- Each CSR file is one certificate. Its names come from the CSR itself; there is no separate list of names. The issuer checks each CSR's signature, key and names, and each certificate it gets back against its CSR, before publishing ([SEC-19](../standards/security-review.md#what-certsync-may-write), [RN-1](../standards/record-names.md#names)).
 - File names only need to be unique: the issuer works out each CSR's HASH from its contents, and two files holding the same CSR count as one. Subfolders are allowed, to group CSRs.
 - Adding a file asks for a certificate; removing it retires the certificate, whose records the next run removes. Revoking is separate, through the `revoked/` folder. Until the revocation task settles it, revocation finds only certificates still published, so one whose CSR was removed, or that was issued while publishing failed, is found through Certificate Transparency logs instead.
 - How a file reaches the folder is outside certsync: by hand, a script, configuration management or a synced share.

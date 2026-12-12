@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: ["**/*"]
-decided-in: the initial design, before the RFC process; SEC-17 from https://github.com/RemkoMolier/certsync/issues/7, SEC-18 from https://github.com/RemkoMolier/certsync/issues/5, SEC-8's self-signed stand-in and its usable and trusted levels from https://github.com/RemkoMolier/certsync/issues/2, SEC-6's chain and its repair, SEC-7 and SEC-8's failed lookups from https://github.com/RemkoMolier/certsync/issues/14, SEC-6's TLS server certificate and its repair of a chain that stopped verifying from the maintainer's review of https://github.com/RemkoMolier/certsync/pull/12
+decided-in: the initial design, before the RFC process; SEC-17 from https://github.com/RemkoMolier/certsync/issues/7, SEC-18 from https://github.com/RemkoMolier/certsync/issues/5, SEC-8's self-signed stand-in and its usable and trusted levels from https://github.com/RemkoMolier/certsync/issues/2, SEC-6's chain and its repair, SEC-7 and SEC-8's failed lookups from https://github.com/RemkoMolier/certsync/issues/14, SEC-6's TLS server certificate and its repair of a chain that stopped verifying, and SEC-19, from the maintainer's review of https://github.com/RemkoMolier/certsync/pull/12
 ---
 
 # Security review
@@ -28,6 +28,7 @@ What every change is reviewed for, by people and by functions, on top of the def
 - **SEC-8.** A certificate in place is usable when it holds the host's key and exactly the configured names, is valid now and is a TLS server certificate (SEC-6), and trusted when it is usable and chains to a root in the host's trust store; a stand-in is usable, never trusted. The client MUST install a stand-in only where no usable certificate is in place and DNS has no valid certificate, where a failed lookup or a refused answer counts as none, MUST NOT put one over a usable real certificate, and MUST NOT add a stand-in to the host's trust store. A stand-in MUST be self-signed with the host's own key, with basicConstraints CA:FALSE, an extended key usage of serverAuth, and a keyUsage extension that holds digitalSignature, and keyEncipherment for an RSA key, but not keyCertSign or cRLSign, so it is a TLS server certificate that can't sign other certificates. The client MUST treat any self-signed certificate it finds in place, one whose signature verifies with its own public key, as a stand-in, never as a real certificate.
 - **SEC-9.** A failure MUST leave the last working state in place: no partial install, and no removed record that still matches a CSR, unless its key was revoked.
 - **SEC-10.** The docs MUST say that write access to the issuer's CSR folder authorises issuing for every delegated name, so only trusted parties may have it.
+- **SEC-19.** The issuer MUST skip and report a CSR whose signature doesn't verify with its own public key, or whose key isn't RSA of 2048 to 4096 bits or ECDSA on P-256 or P-384, and MUST NOT publish a certificate unless it holds the CSR's public key and exactly the CSR's names ([RN-1 to RN-3](record-names.md#names)).
 
 ### Network
 
@@ -66,5 +67,5 @@ certsync's value is that only the issuer holds credentials and no host's key tra
 ## References
 
 - [Security model](../explanation/security-model.md)
-- [RFC #7](https://github.com/RemkoMolier/certsync/issues/7), for SEC-17, [RFC #5](https://github.com/RemkoMolier/certsync/issues/5), for SEC-18, [RFC #2](https://github.com/RemkoMolier/certsync/issues/2), for SEC-8's self-signed stand-in and its usable and trusted levels, [RFC #14](https://github.com/RemkoMolier/certsync/issues/14), for SEC-6's chain and its repair, SEC-7 and SEC-8's failed lookups, and the maintainer's review of [#12](https://github.com/RemkoMolier/certsync/pull/12), for SEC-6's TLS server certificate and its repair of a chain that stopped verifying.
+- [RFC #7](https://github.com/RemkoMolier/certsync/issues/7), for SEC-17, [RFC #5](https://github.com/RemkoMolier/certsync/issues/5), for SEC-18, [RFC #2](https://github.com/RemkoMolier/certsync/issues/2), for SEC-8's self-signed stand-in and its usable and trusted levels, [RFC #14](https://github.com/RemkoMolier/certsync/issues/14), for SEC-6's chain and its repair, SEC-7 and SEC-8's failed lookups, and the maintainer's review of [#12](https://github.com/RemkoMolier/certsync/pull/12), for SEC-6's TLS server certificate and its repair of a chain that stopped verifying, and SEC-19.
 - [OSPS Baseline](https://baseline.openssf.org/versions/2026-08-28)
