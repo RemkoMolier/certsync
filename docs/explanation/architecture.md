@@ -182,7 +182,7 @@ The stand-in lets services start on a new host before the issuer has published t
 - **Web server and service config.** The client only places files and runs the reload commands.
 - **Carrying CSRs to the issuer.** How a file reaches the folder is up to you.
 - **The domains' zones.** You publish their records with your own DNS tooling, the challenge CNAMEs and CAA records among them; the issuer only checks the CNAMEs. The [how-to guides](../how-to/) will show a DNSControl example ([ADR 0002](../decisions/0002-single-issuer-zone.md)).
-- **Where the issuer and clients run.** certsync ships packages and a container image; deployment is up to you.
+- **Where the issuer and clients run.** certsync will ship packages and a container image; deployment is up to you.
 
 ## Decisions behind this
 

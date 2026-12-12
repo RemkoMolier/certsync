@@ -8,7 +8,7 @@ decided-in: https://github.com/RemkoMolier/certsync/issues/7; STS-9's --no-missi
 
 ## Scope
 
-How the issuer and the client expose their status: the metrics file, the logs, and systemd's status line and ready signal. Which alerts to raise is the operator's choice; the example rules in `contrib/prometheus/` follow these names.
+How the issuer and the client expose their status: the metrics file, the logs, and systemd's status line and ready signal. Which alerts to raise is the operator's choice; the example rules planned for `contrib/prometheus/` will follow these names.
 
 ## Rules
 
