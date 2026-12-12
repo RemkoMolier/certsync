@@ -8,8 +8,9 @@ set -eu
 
 file="${1:-.github/labels.json}"
 
-# Read the whole file first: in a pipeline, a missing or malformed file
-# would fail only jq, and the run would still succeed.
+# Check and read the whole file first: in a pipeline, a missing, empty or
+# malformed file would fail only jq, and the run would still succeed.
+jq -e 'type == "array"' "$file" >/dev/null
 labels=$(jq -c '.[]' "$file")
 
 printf '%s\n' "$labels" | while read -r label; do
