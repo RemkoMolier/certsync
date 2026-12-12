@@ -56,7 +56,7 @@ Review comments use [Conventional Comments](https://conventionalcomments.org/): 
 make check
 ```
 
-It runs gofmt, go vet, staticcheck, govulncheck, the tests, a licence check on every dependency, a Markdown lint, a link check, and a check that the README's diagram matches its source. You need Go 1.27 or later and Node.js; the tools themselves are fetched at pinned versions.
+It runs gofmt, go vet, staticcheck, govulncheck, the tests, a licence check on every dependency, a Markdown lint and a link check. You need Go 1.27 or later and Node.js; the tools themselves are fetched at pinned versions.
 
 ## Branch protection
 
