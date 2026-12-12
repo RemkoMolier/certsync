@@ -9,7 +9,7 @@ GO_LICENSES  := github.com/google/go-licenses/v2@v2.0.1
 MARKDOWNLINT := markdownlint-cli2@0.24.2
 LINKCHECK    := markdown-link-check@3.15.0
 
-# Licences a dependency may have.
+# Licences a dependency may have (docs/standards/security-review.md, SEC-13).
 ALLOWED_LICENSES := MIT,BSD-2-Clause,BSD-3-Clause,ISC,Apache-2.0,MPL-2.0
 
 .PHONY: check fmt vet staticcheck vulncheck test licenses markdown links
