@@ -28,7 +28,7 @@ Chosen: option 1. The folder holds what the issuer should serve; the issuer's zo
 
 - Each CSR file is one certificate. Its names come from the CSR itself; there is no separate list of names. The issuer checks each CSR's signature, key and names, and each certificate it gets back against its CSR, before publishing ([SEC-19](../standards/security-review.md#what-certsync-may-write), [RN-1](../standards/record-names.md#names)).
 - File names only need to be unique: the issuer works out each CSR's HASH from its contents, and two files holding the same CSR count as one. Subfolders are allowed, to group CSRs.
-- Adding a file asks for a certificate; removing it retires the certificate, whose records the next run removes. Revoking is separate, through the `revoked/` folder. Until the revocation task settles it, revocation finds only certificates still published, so one whose CSR was removed, or that was issued while publishing failed, is found through Certificate Transparency logs instead.
+- Adding a file asks for a certificate; removing it retires the certificate, whose records the next run removes. The issuer removes records only after reading the whole folder without error, and removes none from a folder that is missing, unreadable or empty, since an unmounted folder looks empty ([SEC-9](../standards/security-review.md#what-certsync-may-write)). Revoking is separate, through the `revoked/` folder. Until the revocation task settles it, revocation finds only certificates still published, so one whose CSR was removed, or that was issued while publishing failed, is found through Certificate Transparency logs instead.
 - How a file reaches the folder is outside certsync: by hand, a script, configuration management or a synced share.
 - A name is ordered only if its zone has the challenge CNAME ([ADR 0002](0002-single-issuer-zone.md)), so a CSR can't add names to what the issuer serves.
 
@@ -37,6 +37,7 @@ Chosen: option 1. The folder holds what the issuer should serve; the issuer's zo
 - Good: no listener, no schema, and nothing hidden: `ls` shows what the issuer serves, and any file tool edits it.
 - Good: `io/fs` lets another store, such as a Git repository, be plugged in later without changing the issuer.
 - Bad: carrying CSRs is the operator's job.
+- Bad: emptying the folder retires nothing, so the last certificate's records are removed by hand.
 - Bad: write access to the folder authorises issuing, for a key of the writer's choice, for every name that has the CNAME. Only trusted parties may write to it; a share every edge host can write to would let one compromised host get certificates for all delegated names. The [security model](../explanation/security-model.md) says so.
 
 ## Options compared
