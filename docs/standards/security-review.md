@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: ["**/*"]
-decided-in: the initial design, before the RFC process; SEC-17 from https://github.com/RemkoMolier/certsync/issues/7, SEC-18 from https://github.com/RemkoMolier/certsync/issues/5, SEC-8's self-signed stand-in and its usable and trusted levels from https://github.com/RemkoMolier/certsync/issues/2, SEC-6's chain and SEC-7 from https://github.com/RemkoMolier/certsync/issues/14
+decided-in: the initial design, before the RFC process; SEC-17 from https://github.com/RemkoMolier/certsync/issues/7, SEC-18 from https://github.com/RemkoMolier/certsync/issues/5, SEC-8's self-signed stand-in and its usable and trusted levels from https://github.com/RemkoMolier/certsync/issues/2, SEC-6's chain, SEC-7 and SEC-8's failed lookups from https://github.com/RemkoMolier/certsync/issues/14
 ---
 
 # Security review
@@ -66,5 +66,5 @@ certsync's value is that only the issuer holds credentials and no host's key tra
 ## References
 
 - [Security model](../explanation/security-model.md)
-- [RFC #7](https://github.com/RemkoMolier/certsync/issues/7), for SEC-17, [RFC #5](https://github.com/RemkoMolier/certsync/issues/5), for SEC-18, [RFC #2](https://github.com/RemkoMolier/certsync/issues/2), for SEC-8's self-signed stand-in and its usable and trusted levels, and [RFC #14](https://github.com/RemkoMolier/certsync/issues/14), for SEC-6's chain and SEC-7.
+- [RFC #7](https://github.com/RemkoMolier/certsync/issues/7), for SEC-17, [RFC #5](https://github.com/RemkoMolier/certsync/issues/5), for SEC-18, [RFC #2](https://github.com/RemkoMolier/certsync/issues/2), for SEC-8's self-signed stand-in and its usable and trusted levels, and [RFC #14](https://github.com/RemkoMolier/certsync/issues/14), for SEC-6's chain, SEC-7 and SEC-8's failed lookups.
 - [OSPS Baseline](https://baseline.openssf.org/versions/2026-08-28)

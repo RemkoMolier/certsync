@@ -74,7 +74,7 @@ With stand-ins on, the default, a forged record therefore can't keep a new host'
 
 ## Failure keeps what works
 
-- The issuer removes a certificate's record only when no CSR matches it any more, and a CA certificate's only when no published certificate's chain reaches it, so a failed run never takes a working certificate away. It writes a certificate's CA records before the certificate itself, and replaces a CA record by adding the new one before removing the old.
+- The issuer removes a certificate's record only when no CSR matches it any more, and a CA certificate's only once it has expired, been replaced by a newer one for the same key, or no published certificate's chain reaches it, so a failed run never takes a working certificate away. It writes a certificate's CA records before the certificate itself, and replaces a CA record by adding the new one before removing the old.
 - The client writes each certificate as a new release and switches to it with one rename, so a service never sees a half-written file. The two releases before it stay, for rollback.
 
 ## Revocation
