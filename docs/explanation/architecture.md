@@ -121,7 +121,7 @@ sequenceDiagram
   op->>dir: copy HASH.csr
   issuer->>dir: read the whole folder, and check each CSR's signature, key and names
   opt the record keeps an order from an earlier run
-    issuer->>le: finish that order, whatever its CSR's state
+    issuer->>le: fetch its certificate if issued; finalise it only if its key isn't revoked, else drop it
     le-->>issuer: its certificate, if it was issued
   end
   issuer->>ddns: CNAME at _acme-challenge.NAME? (authoritative)
@@ -147,7 +147,7 @@ sequenceDiagram
   issuer->>zone: remove its TXT values
   issuer->>zone: CERT at KEYID.ca.ZONE for each CA certificate in its chain, from the root down, except a self-signed root
   issuer->>zone: last, the leaf: CERT at HASH.cert.ZONE, PTRs at NAME.idx.ZONE and KEYHASH.key.ZONE
-  issuer->>zone: walk every published chain on the authoritative servers, finish a half-done CA replacement, and publish again from the record what isn't published or doesn't verify, unless its key is revoked or a later one is published
+  issuer->>zone: walk every published chain on the authoritative servers, finish a half-done CA replacement, and publish again from the record a chain that doesn't verify, or the newest certificate for a CSR still in the folder that isn't published, unless its key is revoked or a later one is published
 ```
 
 A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, and the CA certificates that have expired or been replaced; a CA certificate that no chain reaches any more stays until it expires. Besides the zone, the issuer keeps an issuance record: every certificate and chain it got, kept until each expires, and each order with a copy of its CSR until it is finished, from which it publishes ([ADR 0005](../decisions/0005-csr-folder-as-database.md)). It retires certificates only after reading the whole folder without error, and none from a folder that is missing, unreadable or empty ([SEC-9](../standards/security-review.md#what-certsync-may-write)). Since CA records are shared, it also walks every published chain each run, and repairs one a failure broke by publishing again from its issuance record, never by ordering ([RN-13](../standards/record-names.md#ca-certificates)).
