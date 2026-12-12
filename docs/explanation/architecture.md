@@ -133,8 +133,8 @@ sequenceDiagram
   le->>zone: TXT at NAME.challenge.ZONE
   le-->>issuer: certificate
   issuer->>zone: remove its TXT values
-  issuer->>zone: CERT at KEYID.ca.ZONE for each CA certificate in its chain, except a self-signed root
-  issuer->>zone: then CERT at HASH.cert.ZONE, PTRs at NAME.idx.ZONE and KEYHASH.key.ZONE
+  issuer->>zone: CERT at KEYID.ca.ZONE for each CA certificate in its chain, from the root down, except a self-signed root
+  issuer->>zone: last, the leaf: CERT at HASH.cert.ZONE, PTRs at NAME.idx.ZONE and KEYHASH.key.ZONE
 ```
 
 A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, and the CA certificates that have expired, been replaced, or that no published certificate's chain reaches any more, so the zone itself is the issuer's state.
