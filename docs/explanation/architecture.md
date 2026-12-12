@@ -67,7 +67,6 @@ flowchart TB
   end
   zone[("Issuer's zone<br/>[authoritative DNS]")]
   le["Let's Encrypt"]
-  aia["CA Issuers URL<br/>[HTTP]"]
 
   csrdir --> issuer
   revoked --> issuer
@@ -75,17 +74,16 @@ flowchart TB
   issuer -- "ACME, DNS-01, ARI" --> le
   issuer -- "RFC 2136 with TSIG:<br/>TXT, CERT, PTR only" --> zone
   config --> client
-  client -- "CERT query over TCP" --> resolver
+  client -- "CERT queries over TCP" --> resolver
   resolver --> zone
-  client -- "intermediate, only for<br/>a certificate that passed" --> aia
   client --> live
 ```
 
 | Part | Holds | Talks to |
 | --- | --- | --- |
 | Issuer | the ACME account key, the zone's update key, the CSR and revoked folders | Let's Encrypt, the zone's primary server, the domains' authoritative servers (read only) |
-| Issuer's zone | challenge TXT records, one CERT record per certificate, the PTR indexes by key and by name | nobody; it answers queries |
-| Client | the host's private key and its config | the host's resolver, the CA Issuers URL of a certificate that passed its first checks, local services |
+| Issuer's zone | challenge TXT records, one CERT record per certificate, the CA certificates above them, the PTR indexes by key and by name | nobody; it answers queries |
+| Client | the host's private key and its config | the host's resolver, local services |
 
 Both the issuer and the client run once by default and exit, which suits cron jobs, tests and scripts. With `--daemon` they keep running: the issuer acts within a minute of a change in its CSR folder, and both run again periodically, with some jitter; the defaults are in the reference docs.
 
@@ -96,6 +94,7 @@ Both the issuer and the client run once by default and exit, which suits cron jo
 | `_acme-challenge.NAME`, in the domain's own zone | CNAME to `NAME.challenge.ZONE` | you, with your DNS tooling | Let's Encrypt, and the issuer's check |
 | `NAME.challenge.ZONE` | TXT, only during an order | issuer | Let's Encrypt |
 | `HASH.cert.ZONE` | one CERT record with the certificate | issuer | client |
+| `KEYID.ca.ZONE` | CERT records with a CA certificate above a published certificate, the root excepted, by its key identifier | issuer | client |
 | `NAME.idx.ZONE` | PTR to each `HASH.cert.ZONE` holding NAME | issuer | people, monitoring |
 | `KEYHASH.key.ZONE` | PTR to each `HASH.cert.ZONE` for that key | issuer | people, monitoring |
 
@@ -135,6 +134,7 @@ sequenceDiagram
   le-->>issuer: certificate
   issuer->>zone: remove its TXT values
   issuer->>zone: CERT at HASH.cert.ZONE, PTRs at NAME.idx.ZONE and KEYHASH.key.ZONE
+  issuer->>zone: CERT at KEYID.ca.ZONE for each CA certificate in its chain, the root excepted
 ```
 
 A CSR whose names lack the CNAME, whose key is on the revocation list, or that fails another check is skipped and reported; the others go on. Each run also removes the records of certificates whose CSR is gone, so the zone itself is the issuer's state.
@@ -147,7 +147,6 @@ sequenceDiagram
   participant client as certsync client
   participant res as Host resolver
   participant zone as Issuer's zone
-  participant ca as CA Issuers URL
   participant svc as Services
 
   client->>client: HASH from the host key and the configured names
@@ -157,8 +156,11 @@ sequenceDiagram
   res-->>client: answer
   client->>client: check key, exact names and validity
   opt it passes, and expires later than the live one or the live one is a stand-in
-    client->>ca: fetch the intermediate, with size and time limits
-    client->>client: check the chain to a trusted root
+    loop up to three CA certificates, until one is issued by a trusted root
+      client->>res: CERT at KEYID.ca.ZONE, KEYID from the Authority Key Identifier
+      res-->>client: answer, through the issuer's zone
+    end
+    client->>client: check the chain to a root the host trusts
   end
   alt every check passed, the chain included
     client->>client: write a new release, switch with one rename
@@ -170,7 +172,7 @@ sequenceDiagram
   end
 ```
 
-The client fetches the intermediate only after the certificate has passed the checks it can make alone, and only within SEC-7's limits, because the CA Issuers URL comes from DNS. That bounds what a forged record can trigger, but doesn't stop it; the [security model](security-model.md) explains.
+The client gets the CA certificates from the issuer's zone too, following each certificate's Authority Key Identifier, and fetches nothing else ([SEC-7](../standards/security-review.md#what-certsync-may-write)). A forged CA certificate fails the chain check, since the chain must end at a root the host already trusts; the [security model](security-model.md) explains.
 
 The stand-in lets services start on a new host before the issuer has published the real certificate. Stand-ins are on by default and can be turned off ([ADR 0009](../decisions/0009-stand-in-until-the-real-certificate.md)). A stand-in is self-signed with the host's own key. A stand-in goes only where nothing is installed, and any valid certificate from DNS replaces it.
 
