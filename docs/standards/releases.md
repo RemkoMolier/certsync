@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: [".github/workflows/**", "packaging/**", "Makefile"]
-decided-in: https://github.com/RemkoMolier/certsync/issues/6
+decided-in: https://github.com/RemkoMolier/certsync/issues/6; REL-6's reload grant from the maintainer's review of https://github.com/RemkoMolier/certsync/pull/13
 ---
 
 # Releases
@@ -53,5 +53,5 @@ The release workflow, once it exists, carries out REL-1 to REL-13. A function th
 
 ## References
 
-- [RFC #6](https://github.com/RemkoMolier/certsync/issues/6), which set this standard.
+- [RFC #6](https://github.com/RemkoMolier/certsync/issues/6), which set this standard, and the maintainer's review of [#13](https://github.com/RemkoMolier/certsync/pull/13), for REL-6's reload grant.
 - RFCs 13 and 16 of the first backlog, which decided the packages and the apt repository.
