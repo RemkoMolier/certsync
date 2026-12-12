@@ -62,7 +62,7 @@ Complexity decides how much design an issue needs. Impact says how much breaks, 
 
 ### Acceptance criteria
 
-- **ISS-14.** Acceptance criteria MUST be written in [EARS](https://en.wikipedia.org/wiki/Easy_Approach_to_Requirements_Syntax), one sentence each, and each MUST map to at least one test.
+- **ISS-14.** Acceptance criteria MUST be written in [EARS](https://en.wikipedia.org/wiki/Easy_Approach_to_Requirements_Syntax), one sentence each. Each criterion about behaviour MUST map to at least one test; one about docs or settings is checked in review instead ([DOD-1](definition-of-done.md#rules)).
 
 | Pattern | Form |
 | --- | --- |

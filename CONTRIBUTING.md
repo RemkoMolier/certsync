@@ -16,7 +16,7 @@ Every pull request needs an issue that states the problem it solves. Pick the ki
 
 If you are not sure, open a request. Nobody implements a request directly. Dependabot's update pull requests are the one exception to "an issue first".
 
-A task is small enough when it covers one concern, fits in one change, can be reviewed in one sitting, and has acceptance criteria that can be written as tests before any code exists. Acceptance criteria use [EARS](docs/standards/issue-fields.md#acceptance-criteria).
+A task is small enough when it covers one concern, fits in one change, can be reviewed in one sitting, and has acceptance criteria that can be written as tests before any code exists, or, for docs and settings, checked in review. Acceptance criteria use [EARS](docs/standards/issue-fields.md#acceptance-criteria).
 
 ## How an issue moves
 
@@ -40,7 +40,7 @@ Only `status/ready` issues are picked up. Blocked is not a state: an issue with 
 
 1. **One task, one branch, one pull request.** Tasks share a change only when they cannot work apart.
 2. **Open it as a draft** and link the issue it closes.
-3. **Tests first.** Turn the acceptance criteria into a list of tests, then work through it one failing test at a time ([DOD-4](docs/standards/definition-of-done.md#rules)).
+3. **Tests first.** Turn the acceptance criteria about behaviour into a list of tests, then work through it one failing test at a time ([DOD-4](docs/standards/definition-of-done.md#rules)).
 4. **Keep it small** ([DOD-8](docs/standards/definition-of-done.md#rules)).
 5. **Commit** with [Conventional Commits](docs/standards/commits.md).
 6. **Say what you could not verify** in the pull request template's section for it ([DOD-9](docs/standards/definition-of-done.md#rules)).
