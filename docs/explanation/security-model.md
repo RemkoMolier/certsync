@@ -47,7 +47,7 @@ That is why nothing connects to the issuer: like every part of certsync, it only
 The client looks up its certificate through the host's ordinary resolver. An attacker who controls those answers can:
 
 - **Withhold or delay** the record, or a CA certificate it needs, so renewals stall. The client keeps what it has, and its metrics file records when the installed certificate expires, so the operator's monitoring can warn in time; the example alert rules the repository will ship show one way. If the host's resolver validates DNSSEC and the issuer's zone is signed, an attacker off the path can't forge answers; one who controls the resolver can still withhold them. Withholding the top of a chain can also leave a host serving a shorter chain that some peers can't verify ([ADR 0001](../decisions/0001-deliver-certificates-through-dns.md)).
-- **Replay an older certificate.** Where a real certificate is in place, the client ignores it, because it installs only one that expires later; elsewhere, installing it does no harm.
+- **Replay an older certificate.** Where a usable real certificate is in place, the client ignores it, because it replaces one only with a certificate issued later; elsewhere, installing it does no harm.
 - **Serve forged CA certificates.** The chain must end at a root the host already trusts, and the client never treats a certificate from DNS as one, so a forged CA certificate fails the chain check. The client itself makes no network request but DNS queries, and never fetches what a certificate points to, such as its CA Issuers URL ([SEC-7](../standards/security-review.md#what-certsync-may-write)), so a forged certificate can't make it reach anywhere else. It follows at most four CA certificates, one at each name, and refuses a name with more than one record ([SEC-6](../standards/security-review.md#what-certsync-may-write)), so a flood of forged records costs it little.
 
 They cannot get a bad certificate installed. The client installs a certificate from DNS only if:
@@ -56,7 +56,7 @@ They cannot get a bad certificate installed. The client installs a certificate f
 2. it carries exactly the configured names, no more and no fewer;
 3. it is valid now;
 4. it chains to a root the host trusts, through at most four CA certificates from the issuer's zone;
-5. nothing is installed, the live certificate is a stand-in, or it expires later than the live certificate.
+5. no usable certificate is in place, the live certificate is a stand-in, or it was issued later than the live certificate; or it is the live certificate itself with a longer chain.
 
 A forged record fails at least one of these, so the client changes nothing and reports it.
 
@@ -64,7 +64,7 @@ A forged record fails at least one of these, so the client changes nothing and r
 
 On a new host, a certificate with nothing installed and no valid certificate in DNS gets a stand-in at once, so its services can start, unless stand-ins are turned off. The stand-in is self-signed, as Debian's snakeoil certificate is, but with the host's existing key, so it needs no key of its own:
 
-- it goes only where nothing is installed, never over a real certificate;
+- it goes only where no usable certificate is in place, never over a usable real certificate;
 - it is not a CA certificate, so even a user who trusts it by hand trusts nothing else;
 - the client treats any self-signed certificate in place as a stand-in, even one made with an earlier key, and never takes it for a real certificate;
 - it is never added to the host's trust store;
@@ -79,7 +79,7 @@ With stand-ins on, the default, a forged record therefore can't keep a new host'
 
 ## Revocation
 
-Deleting a CSR only retires its certificate. To revoke a key, it goes on the issuer's revocation list, the `revoked/` folder. The issuer then revokes every certificate it published for that key, which the key index in DNS also lists ([ADR 0004](../decisions/0004-look-up-by-key-certificate-and-name.md)), removes their records, and refuses that key in later CSRs.
+Deleting a CSR only retires its certificate. To revoke a key, it goes on the issuer's revocation list, the `revoked/` folder. The issuer then revokes every certificate it published for that key, which the key index in DNS also lists ([ADR 0004](../decisions/0004-look-up-by-key-certificate-and-name.md)), removes their records, and refuses that key in later CSRs. Until the revocation task settles how, this covers only certificates still published: one issued while publishing failed, or whose CSR was removed, isn't found this way, and Certificate Transparency logs list it.
 
 ## What certsync does not protect against
 
