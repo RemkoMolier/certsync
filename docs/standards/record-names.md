@@ -16,7 +16,7 @@ ZONE below is the issuer's zone, such as `_certsync.example.net`.
 
 ### Names
 
-- **RN-1.** A certificate's names MUST be the CSR's subject alternative names of type dNSName. A CSR with any other kind of subject alternative name, such as an IP address, email address or URI, or with a subject common name that is not among its DNS names, MUST be refused, as MUST one without any DNS name, or with a name that isn't a valid host name: labels of letters, digits and hyphens, each at most 63 characters, apart from a `*` that is the whole first label.
+- **RN-1.** A certificate's names MUST be the CSR's subject alternative names of type dNSName. A CSR with any other kind of subject alternative name, such as an IP address, email address or URI, or with a subject common name that is not among its DNS names, MUST be refused, as MUST one without any DNS name, or with a name that isn't a valid host name: labels of 1 to 63 letters, digits and hyphens, none starting or ending with a hyphen, apart from a `*` that is the whole first label.
 - **RN-2.** Each name MUST be in A-label form (punycode for internationalised names), lowercased, and without a trailing dot.
 - **RN-3.** Duplicate names MUST be removed, and the rest sorted bytewise.
 
