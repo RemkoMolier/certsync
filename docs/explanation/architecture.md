@@ -156,9 +156,11 @@ sequenceDiagram
   zone-->>res: answer
   res-->>client: answer
   client->>client: check key, exact names and validity
-  alt it passes, and expires later than the live one or the live one is a stand-in
+  opt it passes, and expires later than the live one or the live one is a stand-in
     client->>ca: fetch the intermediate, with size and time limits
     client->>client: check the chain to a trusted root
+  end
+  alt every check passed, the chain included
     client->>client: write a new release, switch with one rename
     client->>svc: run each reload command
   else nothing installed, no valid certificate in DNS, stand-ins on
