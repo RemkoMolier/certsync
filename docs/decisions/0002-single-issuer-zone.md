@@ -32,10 +32,13 @@ Setting up the CNAMEs, and any CAA records, is not certsync's job. The zones' ow
 
 CAA is looked up from a name towards the root, and the first record found decides ([RFC 8659](https://www.rfc-editor.org/rfc/rfc8659)). So a strict record at a domain's apex, pinning the issuer's account and DNS-01, also binds names below it that are not certsync's, such as a host's own name, which its own ACME client gets with HTTP-01. Each such name needs a CAA record of its own allowing HTTP-01, or one on a closer parent, such as `hosts.example.net`, that covers the hosts below it.
 
+A name and its wildcard share one challenge name: `_acme-challenge.example.org` answers for both `example.org` and `*.example.org`. So one CNAME delegates both, and the issuer can get a wildcard for every name it may serve. Only CAA tells them apart: for a wildcard, an `issuewild` property decides where there is one, and `issue` otherwise, so an owner who wants no wildcard from the issuer sets `issuewild` to refuse it.
+
 ### Consequences
 
 - Good: one narrow credential, and no domain provider's credential on the issuer.
-- Good: the zones' owner decides which names certsync may serve. A name without the CNAME can't be ordered, so the CNAME is also the gate.
+- Good: the zones' owner decides which names certsync may serve. An issuer that follows these rules orders no name without the CNAME, so the CNAME is also the gate.
+- Bad: the CNAME gates only new challenges. A compromised issuer can still get certificates for a name its ACME account already holds an authorization for, until that expires; a CAA record that no longer allows the account is what stops it ([security model](../explanation/security-model.md)).
 - Good: whatever DNS tooling the owner uses works.
 - Bad: two lists to keep in step, the CSRs and the zones' CNAMEs. The issuer reports any gap.
 - Bad: anyone can see which domains point into ZONE. Nothing in it is secret.
