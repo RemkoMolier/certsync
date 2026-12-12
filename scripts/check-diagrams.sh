@@ -30,26 +30,32 @@ done
 
 used=""
 for file in $(git ls-files '*.md'); do
-	for name in $(sed -n 's/^<!-- diagram:\([a-z0-9-]*\):start -->$/\1/p' "$file"); do
+	# One entry per start marker, as LINE:NAME, so each copy is checked on
+	# its own, even when a file shows the same diagram twice.
+	for entry in $(grep -n '^<!-- diagram:[a-z0-9-]*:start -->$' "$file" |
+		sed 's/^\([0-9]*\):<!-- diagram:\([a-z0-9-]*\):start -->$/\1:\2/'); do
+		start=${entry%%:*}
+		name=${entry#*:}
 		used="$used $name"
 		source="$dir/$name.mmd"
 		if [ ! -f "$source" ]; then
-			fail "$file: diagram '$name' has no source $source"
+			fail "$file:$start: diagram '$name' has no source $source"
 			continue
 		fi
-		section=$(sed -n "/^<!-- diagram:$name:start -->\$/,/^<!-- diagram:$name:end -->\$/p" "$file")
+		# From this start marker to the first end marker after it.
+		section=$(sed -n "$start,\$p" "$file" | sed -n "1,/^<!-- diagram:$name:end -->\$/p")
 		if ! printf '%s\n' "$section" | grep -q "^<!-- diagram:$name:end -->\$"; then
-			fail "$file: diagram '$name' has no end marker"
+			fail "$file:$start: diagram '$name' has no end marker"
 			continue
 		fi
 		if [ "$(printf '%s\n' "$section" | sed -n 2p)" != '```mermaid' ] ||
 			[ "$(printf '%s\n' "$section" | tail -n 2 | head -n 1)" != '```' ]; then
-			fail "$file: diagram '$name' must be one \`\`\`mermaid block between its markers"
+			fail "$file:$start: diagram '$name' must be one \`\`\`mermaid block between its markers"
 			continue
 		fi
 		block=$(printf '%s\n' "$section" | sed '1,2d;$d' | sed '$d')
 		if [ "$block" != "$(cat "$source")" ]; then
-			fail "$file: diagram '$name' differs from $source"
+			fail "$file:$start: diagram '$name' differs from $source"
 		fi
 	done
 done
