@@ -14,4 +14,4 @@ Closes #
 
 ## Not verified
 
-Name each acceptance criterion or other check you could not verify yourself, and why. If you verified everything, write "Everything verified."
+Name each acceptance criterion or definition-of-done item you could not verify yourself, and why. If you verified everything, write "Everything verified."
