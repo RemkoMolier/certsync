@@ -34,6 +34,7 @@ What to alert on, and when, is the operator's monitoring, not certsync's. The re
 - Good: no listener, and the same pipeline as the host's other metrics.
 - Good: logs need no dependency, since `log/slog` is in the standard library.
 - Bad: metrics need node_exporter, or something else that reads the file.
+- Bad: journald keeps each JSON line as its message without parsing it, so `journalctl -p` can't filter on certsync's log levels; a log shipper that parses JSON, such as Loki's, can.
 
 ## Options compared
 
