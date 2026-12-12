@@ -24,8 +24,8 @@ Labels hold each issue's kind, complexity, impact and state. Only a maintainer o
 
 ```text
 new → triage → backlog → ready → in-progress → in-review → done
-               ↘ discussion (RFCs) → done or not-planned
-        ↘ needs-information → triage
+      triage → discussion (RFCs) → done or not-planned
+      triage → needs-information → triage
 ```
 
 A converted request goes from triage straight to done, a spike from in-progress to done once it reports, an epic to done when its last task is, and a maintainer can close any open issue as duplicate or not-planned.
