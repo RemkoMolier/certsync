@@ -121,8 +121,10 @@ sequenceDiagram
   ddns-->>issuer: NAME.challenge.ZONE
   issuer->>zone: CERT at HASH.cert.ZONE? (authoritative)
   zone-->>issuer: none, or the published certificate
-  issuer->>le: renewal window for that certificate (ARI)
-  le-->>issuer: renew now, or later
+  opt a certificate is published
+    issuer->>le: renewal window for that certificate (ARI)
+    le-->>issuer: renew now, or later
+  end
   issuer->>le: order the CSR's names, if none or due
   le-->>issuer: one DNS-01 challenge per name
   issuer->>zone: add TXT at NAME.challenge.ZONE
