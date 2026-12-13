@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 
@@ -29,6 +30,22 @@ func TestEnsureGivesNewKeyNoACL(t *testing.T) {
 			t.Errorf("group %q: the new key has an access ACL (%d bytes, %v), want none", group, n, err)
 		}
 	}
+}
+
+// TestEnsureSaysWhenProcIsMissing runs only where /proc isn't mounted,
+// such as in a user and mount namespace with tmpfs over /proc. The ACL
+// calls reach the file through /proc/self/fd, so they fail there.
+func TestEnsureSaysWhenProcIsMissing(t *testing.T) {
+	t.Parallel()
+	if _, err := os.Stat("/proc/self/fd"); err == nil {
+		t.Skip("/proc is mounted; run the tests with tmpfs over /proc, such as in a mount namespace, to cover this")
+	}
+	dir := t.TempDir()
+	_, err := hostkey.Ensure(filepath.Join(dir, "host.key"), hostkey.ECDSAP256, "", "")
+	if err == nil || !strings.Contains(err.Error(), "/proc/self/fd/") || !strings.Contains(err.Error(), "is /proc mounted?") {
+		t.Errorf("Ensure error = %v, want one naming /proc/self/fd and asking whether /proc is mounted", err)
+	}
+	assertEmpty(t, dir)
 }
 
 // setACL sets the ACL attr of path to one that lets another user read,
