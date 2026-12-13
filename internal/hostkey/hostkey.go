@@ -5,10 +5,10 @@
 //
 // The key never leaves the host (SEC-3). Its file belongs to the user
 // certsync runs as, and is readable by nobody else, or also by a
-// configured group of the services that use it (SEC-4). A file already
-// at the key's path is never overwritten, and is refused until certsync
-// can use an existing key. The package logs nothing, and its errors hold
-// none of the key's contents (SEC-1).
+// configured group of the services that use it (SEC-4), and a new key
+// gets no ACL. A file already at the key's path is never overwritten,
+// and is refused until certsync can use an existing key. The package
+// logs nothing, and its errors hold none of the key's contents (SEC-1).
 package hostkey
 
 import (
@@ -23,6 +23,7 @@ import (
 	"os/user"
 	"path/filepath"
 	"strconv"
+	"syscall"
 )
 
 // Key is a host's private key, as a [crypto.Signer].
@@ -172,7 +173,8 @@ func create(path string, t Type, gid int, mode fs.FileMode) (*Key, error) {
 
 // writeTemp writes data to a new temporary file in dir and returns its
 // name. The file gets group gid, unless that is -1, set on the open file.
-// Its mode is set explicitly, so the umask doesn't matter.
+// Its mode is set explicitly, so the umask doesn't matter, and it has no
+// access ACL, which it would get from a default ACL on dir.
 func writeTemp(dir, pattern string, data []byte, gid int, mode fs.FileMode) (name string, err error) {
 	f, err := os.CreateTemp(dir, pattern)
 	if err != nil {
@@ -186,6 +188,10 @@ func writeTemp(dir, pattern string, data []byte, gid int, mode fs.FileMode) (nam
 			os.Remove(f.Name())
 		}
 	}()
+	err = onFile(f, func(path string) error { return syscall.Removexattr(path, aclAccess) })
+	if err != nil && !errors.Is(err, syscall.ENODATA) && !errors.Is(err, syscall.EOPNOTSUPP) {
+		return "", err
+	}
 	if gid != -1 {
 		if err := f.Chown(-1, gid); err != nil {
 			return "", err
@@ -201,6 +207,23 @@ func writeTemp(dir, pattern string, data []byte, gid int, mode fs.FileMode) (nam
 		return "", err
 	}
 	return f.Name(), nil
+}
+
+// aclAccess is the extended attribute that holds a file's access ACL.
+const aclAccess = "system.posix_acl_access"
+
+// onFile calls fn with a path to the open file f itself, through /proc,
+// for the system calls package syscall offers only by path.
+func onFile(f *os.File, fn func(path string) error) error {
+	rc, err := f.SyscallConn()
+	if err != nil {
+		return err
+	}
+	var fnErr error
+	if err := rc.Control(func(fd uintptr) { fnErr = fn("/proc/self/fd/" + strconv.Itoa(int(fd))) }); err != nil {
+		return err
+	}
+	return fnErr
 }
 
 // syncDir makes a change to the entries of dir durable.
