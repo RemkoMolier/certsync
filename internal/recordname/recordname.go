@@ -43,6 +43,9 @@ var (
 	// ErrTooLong is a name whose challenge or index name would be
 	// longer than 253 characters (RN-10).
 	ErrTooLong = errors.New("longer than 253 characters")
+	// ErrInvalidZone is an issuer's zone that is empty or has an empty
+	// label.
+	ErrInvalidZone = errors.New("not a valid zone")
 )
 
 // Names checks a list of names, as a client's config or a CSR gives

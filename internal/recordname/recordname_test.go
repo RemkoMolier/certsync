@@ -394,6 +394,28 @@ func TestRecordNamesVectors(t *testing.T) {
 	}
 }
 
+// Criterion 2: the ZONE of RN-8 and RN-9 is lowercased, and one that is
+// empty or has an empty label is refused, so no record name ends in a
+// dot or drops the zone, and RN-10 counts the zone as written to DNS.
+func TestRecordNamesZone(t *testing.T) {
+	builders := map[string]func(name, zone string) (string, error){"ChallengeName": ChallengeName, "IndexName": IndexName}
+	for function, build := range builders {
+		for _, zone := range []string{"", ".", "_certsync.example.net.", "._certsync.example.net", "_certsync..example.net"} {
+			_, err := build("example.org", zone)
+			if !errors.Is(err, ErrInvalidZone) || !strings.Contains(err.Error(), fmt.Sprintf("%+q", zone)) {
+				t.Errorf("%s(%q, %q) error = %v, want %v naming the zone", function, "example.org", zone, err, ErrInvalidZone)
+			}
+		}
+	}
+	const zone = "_CertSync.Example.NET"
+	if got, err := ChallengeName("*.example.org", zone); err != nil || got != "example.org.challenge._certsync.example.net" {
+		t.Errorf("ChallengeName(%q, %q) = %q, %v", "*.example.org", zone, got, err)
+	}
+	if got, err := IndexName("*.example.org", zone); err != nil || got != "_wildcard.example.org.idx._certsync.example.net" {
+		t.Errorf("IndexName(%q, %q) = %q, %v", "*.example.org", zone, got, err)
+	}
+}
+
 // checkRecordName fails the test unless a record name is want, or, where
 // want is "too-long", unless RN-10 refused it with an error naming name.
 func checkRecordName(t *testing.T, function, name, got string, err error, want string) {
