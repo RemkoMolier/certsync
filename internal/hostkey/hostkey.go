@@ -89,7 +89,7 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 	if euid := os.Geteuid(); euid != uid {
 		return nil, fmt.Errorf("it belongs to user %s, but certsync runs as user %s; certsync must run as the key's owner", userName(uid), userName(euid))
 	}
-	f, err := os.Open(path)
+	f, err := openKey(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		// certsync owns the new file already, and leaves its group alone
 		// when none is configured.
@@ -102,7 +102,7 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 			return k, err
 		}
 		// Another process made the key at the same moment: use that one.
-		f, err = os.Open(path)
+		f, err = openKey(path)
 	}
 	if err != nil {
 		return nil, err
@@ -151,6 +151,12 @@ func userName(uid int) string {
 		return fmt.Sprintf("%s (%d)", u.Username, uid)
 	}
 	return strconv.Itoa(uid)
+}
+
+// openKey opens the file at path to read it. It doesn't block, so a
+// FIFO there is refused as not a regular file instead of waited on.
+func openKey(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 }
 
 // load checks who may access the file f, then reads the key in it.
