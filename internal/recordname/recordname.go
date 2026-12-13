@@ -8,8 +8,10 @@ package recordname
 
 import (
 	"crypto/x509"
+	"encoding/asn1"
 	"errors"
 	"fmt"
+	"net/netip"
 	"slices"
 	"strings"
 )
@@ -107,7 +109,107 @@ func lowerASCII(s string) string {
 	return string(b)
 }
 
-// CSRNames returns the names a parsed CSR asks for.
+var (
+	oidSubjectAltName   = asn1.ObjectIdentifier{2, 5, 29, 17}
+	oidCommonName       = asn1.ObjectIdentifier{2, 5, 4, 3}
+	oidExtensionRequest = asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 14}
+)
+
+// CSRNames returns the names a parsed CSR asks for, as RN-1 to RN-3
+// say: its subject alternative names, which must all be DNS names,
+// checked and normalised by Names. Every subject common name must be
+// among them.
+//
+// It reads the subject alternative names itself, since Go's x509
+// package skips those it has no field for, such as an otherName or a
+// constructed dNSName. For the same reason it refuses a CSR with an
+// attribute that doesn't parse, or with an extensionRequest attribute
+// that holds more than one value: x509 skips the first, and reads only
+// the first value of the second.
 func CSRNames(csr *x509.CertificateRequest) ([]string, error) {
-	return nil, errors.New("not implemented")
+	if err := checkAttributes(csr.RawTBSCertificateRequest); err != nil {
+		return nil, err
+	}
+	var dnsNames []string
+	for _, ext := range csr.Extensions {
+		if !ext.Id.Equal(oidSubjectAltName) {
+			continue
+		}
+		var sans []asn1.RawValue
+		if rest, err := asn1.Unmarshal(ext.Value, &sans); err != nil || len(rest) > 0 {
+			return nil, errors.New("malformed subject alternative name extension")
+		}
+		for _, san := range sans {
+			if san.Class != asn1.ClassContextSpecific || san.Tag != 2 || san.IsCompound {
+				return nil, fmt.Errorf("subject alternative name %s is %w", describe(san), ErrNotDNSName)
+			}
+			dnsNames = append(dnsNames, string(san.Bytes))
+		}
+	}
+	names, err := Names(dnsNames)
+	if err != nil {
+		return nil, err
+	}
+	for _, atv := range csr.Subject.Names {
+		if !atv.Type.Equal(oidCommonName) {
+			continue
+		}
+		cn, ok := atv.Value.(string)
+		if _, found := slices.BinarySearch(names, lowerASCII(cn)); !ok || !found {
+			return nil, fmt.Errorf("common name %q is %w", fmt.Sprint(atv.Value), ErrCommonName)
+		}
+	}
+	return names, nil
+}
+
+// checkAttributes refuses the attributes CSRNames would not see in full.
+func checkAttributes(tbs []byte) error {
+	var req struct {
+		Version    int
+		Subject    asn1.RawValue
+		PublicKey  asn1.RawValue
+		Attributes []asn1.RawValue `asn1:"tag:0"`
+	}
+	if _, err := asn1.Unmarshal(tbs, &req); err != nil {
+		return fmt.Errorf("malformed CSR: %w", err)
+	}
+	for _, raw := range req.Attributes {
+		var attr struct {
+			Type   asn1.ObjectIdentifier
+			Values []asn1.RawValue `asn1:"set"`
+		}
+		if rest, err := asn1.Unmarshal(raw.FullBytes, &attr); err != nil || len(rest) > 0 {
+			return errors.New("the CSR has an attribute that doesn't parse")
+		}
+		if attr.Type.Equal(oidExtensionRequest) && len(attr.Values) != 1 {
+			return fmt.Errorf("the CSR's extensionRequest attribute holds %d values, not 1", len(attr.Values))
+		}
+	}
+	return nil
+}
+
+// sanTypes are the types of GeneralName in RFC 5280, by their tag.
+var sanTypes = []string{"otherName", "rfc822Name", "dNSName", "x400Address",
+	"directoryName", "ediPartyName", "uniformResourceIdentifier", "iPAddress", "registeredID"}
+
+// describe names a subject alternative name that isn't a dNSName, with
+// its value where that is text or an IP address.
+func describe(san asn1.RawValue) string {
+	if san.Class != asn1.ClassContextSpecific || san.Tag >= len(sanTypes) {
+		return fmt.Sprintf("of unknown type (class %d, tag %d)", san.Class, san.Tag)
+	}
+	name := sanTypes[san.Tag]
+	switch {
+	case san.Tag == 2: // a primitive one is a DNS name
+		return "constructed " + name
+	case san.IsCompound:
+		return name
+	case san.Tag == 1 || san.Tag == 6:
+		return fmt.Sprintf("%s %q", name, san.Bytes)
+	case san.Tag == 7:
+		if ip, ok := netip.AddrFromSlice(san.Bytes); ok {
+			return name + " " + ip.String()
+		}
+	}
+	return name
 }
