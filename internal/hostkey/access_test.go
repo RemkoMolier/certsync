@@ -128,6 +128,8 @@ func TestEnsureRefusesOtherThanRegularFile(t *testing.T) {
 	t.Parallel()
 	for name, create := range map[string]func(path string) error{
 		"folder": func(path string) error { return os.Mkdir(path, 0o700) },
+		// Opening a FIFO to read waits for a writer, unless it doesn't block.
+		"FIFO": func(path string) error { return syscall.Mkfifo(path, 0o600) },
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
