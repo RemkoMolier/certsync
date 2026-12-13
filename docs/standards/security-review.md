@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: ["**/*"]
-decided-in: the initial design, before the RFC process; SEC-17 from https://github.com/RemkoMolier/certsync/issues/7, SEC-18 from https://github.com/RemkoMolier/certsync/issues/5, SEC-8's self-signed stand-in and its usable and trusted levels from https://github.com/RemkoMolier/certsync/issues/2, SEC-6's chain and its repair, SEC-7 and SEC-8's failed lookups from https://github.com/RemkoMolier/certsync/issues/14, SEC-6's TLS server certificate and its repair of a chain that stopped verifying, SEC-8's TLS server certificate, SEC-9's CSR folder and SEC-19, from the maintainer's review of https://github.com/RemkoMolier/certsync/pull/12
+decided-in: the initial design, before the RFC process; SEC-17 from https://github.com/RemkoMolier/certsync/issues/7, SEC-18 from https://github.com/RemkoMolier/certsync/issues/5, SEC-8's self-signed stand-in and its usable and trusted levels from https://github.com/RemkoMolier/certsync/issues/2, SEC-6's chain and its repair, SEC-7 and SEC-8's failed lookups from https://github.com/RemkoMolier/certsync/issues/14, SEC-6's TLS server certificate and its repair of a chain that stopped verifying, SEC-8's TLS server certificate, SEC-9's CSR folder and SEC-19, from the maintainer's review of https://github.com/RemkoMolier/certsync/pull/12, SEC-4's host key, SEC-12's privileged commands and SEC-20 from the maintainer's review of https://github.com/RemkoMolier/certsync/pull/13
 ---
 
 # Security review
@@ -17,7 +17,7 @@ What every change is reviewed for, by people and by functions, on top of the def
 - **SEC-1.** Files in the repository, release artifacts, log lines, the metrics file, DNS records, issues and pull requests MUST NOT contain a private key, an ACME account key, a DNS update key or any other credential, real or test.
 - **SEC-2.** Tests MUST make their keys fresh at run time.
 - **SEC-3.** A host's private key MUST NOT leave the host. Only CSRs and certificates travel.
-- **SEC-4.** Files holding a key MUST be readable only by their owner.
+- **SEC-4.** Files holding a key MUST be readable only by their owner. A host key is owned by the client's user, which must read it, and MAY also be readable by a group that holds only the users of the services that use it, never by anyone else.
 - **SEC-18.** A credential, such as the DNS update key, MUST come from a `CERTSYNC_` environment variable or a key file, never from the config file itself ([RFC #5](https://github.com/RemkoMolier/certsync/issues/5)).
 
 ### What certsync may write
@@ -37,7 +37,8 @@ What every change is reviewed for, by people and by functions, on top of the def
 ### Code and dependencies
 
 - **SEC-11.** TLS and certificate verification MUST NOT be turned off, outside the test lab's own CA.
-- **SEC-12.** Commands from config, such as reload commands, MUST run without a shell, as a program and its arguments.
+- **SEC-12.** Commands from config, such as reload commands, MUST run without a shell, as a program and its arguments. Where they reach beyond the client's own privileges, as a reload of a root-owned service does, through polkit or otherwise, the client's own user MUST NOT be able to change what they do: not its config, nor the units, drop-ins, programs or config they set going ([REL-6](releases.md#what-a-release-ships)).
+- **SEC-20.** Before switching a certificate to a new release, the client MUST record a pending reload for it next to its releases, and clear it only once every reload command for that certificate has succeeded. Each run, as a single run or as a daemon, MUST run the reload commands of every certificate with a pending reload, even when nothing new was installed, so a reload that failed is tried again, also after a restart.
 - **SEC-13.** Every dependency's licence MUST be one of MIT, BSD-2-Clause, BSD-3-Clause, ISC, Apache-2.0 or MPL-2.0, the list `make check` enforces.
 - **SEC-14.** CI actions MUST be pinned to a full commit hash, and tools run through a package launcher, such as `go run` or `npx`, MUST be pinned to an exact version.
 - **SEC-15.** CI tokens MUST have the least permissions the job needs, with read-only contents by default.
@@ -67,5 +68,5 @@ certsync's value is that only the issuer holds credentials and no host's key tra
 ## References
 
 - [Security model](../explanation/security-model.md)
-- [RFC #7](https://github.com/RemkoMolier/certsync/issues/7), for SEC-17, [RFC #5](https://github.com/RemkoMolier/certsync/issues/5), for SEC-18, [RFC #2](https://github.com/RemkoMolier/certsync/issues/2), for SEC-8's self-signed stand-in and its usable and trusted levels, [RFC #14](https://github.com/RemkoMolier/certsync/issues/14), for SEC-6's chain and its repair, SEC-7 and SEC-8's failed lookups, and the maintainer's review of [#12](https://github.com/RemkoMolier/certsync/pull/12), for SEC-6's TLS server certificate and its repair of a chain that stopped verifying, SEC-8's TLS server certificate, SEC-9's CSR folder and SEC-19.
+- [RFC #7](https://github.com/RemkoMolier/certsync/issues/7), for SEC-17, [RFC #5](https://github.com/RemkoMolier/certsync/issues/5), for SEC-18, [RFC #2](https://github.com/RemkoMolier/certsync/issues/2), for SEC-8's self-signed stand-in and its usable and trusted levels, [RFC #14](https://github.com/RemkoMolier/certsync/issues/14), for SEC-6's chain and its repair, SEC-7 and SEC-8's failed lookups, and the maintainer's review of [#12](https://github.com/RemkoMolier/certsync/pull/12), for SEC-6's TLS server certificate and its repair of a chain that stopped verifying, SEC-8's TLS server certificate, SEC-9's CSR folder and SEC-19, and of [#13](https://github.com/RemkoMolier/certsync/pull/13), for SEC-4's host key, SEC-12's privileged commands and SEC-20.
 - [OSPS Baseline](https://baseline.openssf.org/versions/2026-08-28)
