@@ -132,6 +132,46 @@ func TestEnsureAsRootForOwner(t *testing.T) {
 			t.Errorf("Ensure = %v, %v; want the key its owner holds", k, err)
 		}
 	})
+	t.Run("refuses a folder others may write", func(t *testing.T) {
+		t.Parallel()
+		for _, tt := range []struct {
+			name  string
+			owner int
+			mode  fs.FileMode
+			acl   bool
+			ok    bool
+		}{
+			{"root's, 0700", 0, 0o700, false, true},
+			{"the owner's, 0755", uid, 0o755, false, true},
+			{"root's, group may write", 0, 0o770, false, false},
+			{"root's, others may write", 0, 0o757, false, false},
+			{"root's, sticky, all may write", 0, 0o1777, false, false},
+			{"root's, with an access ACL", 0, 0o700, true, false},
+			{"another user's", 1, 0o700, false, false},
+		} {
+			dir := t.TempDir()
+			if err := os.Chown(dir, tt.owner, 0); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Chmod(dir, tt.mode); err != nil {
+				t.Fatal(err)
+			}
+			if tt.acl {
+				// It lets another user read the folder, but no one write it.
+				setACL(t, dir, "system.posix_acl_access", 4)
+			}
+			_, err := hostkey.Ensure(filepath.Join(dir, "host.key"), hostkey.ECDSAP256, u.Username, "")
+			if tt.ok && err != nil {
+				t.Errorf("%s: Ensure: %v", tt.name, err)
+			}
+			if !tt.ok {
+				if err == nil || !strings.Contains(err.Error(), "may write its folder "+dir) {
+					t.Errorf("%s: Ensure error = %v, want one saying others may write its folder %s", tt.name, err, dir)
+				}
+				assertEmpty(t, dir)
+			}
+		}
+	})
 	t.Run("refuses a key root holds", func(t *testing.T) {
 		t.Parallel()
 		key := newECDSA(t, elliptic.P256())
