@@ -4,6 +4,7 @@
 package recordname
 
 import (
+	"bytes"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -324,5 +325,51 @@ func TestCSRNamesHidden(t *testing.T) {
 		if !errors.Is(err, tt.err) || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%s: error = %v, want %v naming %q", tt.name, err, tt.err, tt.want)
 		}
+	}
+}
+
+// Criterion 2: HASH and KEYHASH as RN-4, RN-5 and RN-11 say, the same
+// whether from a CSR, as the issuer works them out, or from the key and
+// the names as configured, as the client does.
+func TestHashVectors(t *testing.T) {
+	for _, c := range loadVectors(t).Cases {
+		if c.Refuse != "" {
+			continue
+		}
+		t.Run(c.Case, func(t *testing.T) {
+			csr := readCSR(t, c)
+			spki, err := x509.MarshalPKIXPublicKey(csr.PublicKey)
+			if err != nil || !bytes.Equal(spki, csr.RawSubjectPublicKeyInfo) {
+				t.Errorf("MarshalPKIXPublicKey gives other bytes than the CSR's SubjectPublicKeyInfo, %v", err)
+			}
+			for _, names := range [][]string{c.Names, c.DNS} {
+				if got, err := Hash(csr.PublicKey, names); err != nil || got != c.Hash {
+					t.Errorf("Hash(key, %q) = %q, %v, want %q", names, got, err, c.Hash)
+				}
+			}
+			if got, err := KeyHash(csr.PublicKey); err != nil || got != c.KeyHash {
+				t.Errorf("KeyHash = %q, %v, want %q", got, err, c.KeyHash)
+			}
+		})
+	}
+}
+
+func TestHashRefuses(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Hash(key.Public(), []string{"example.org."}); !errors.Is(err, ErrInvalidName) {
+		t.Errorf("Hash of an invalid name: error = %v, want %v", err, ErrInvalidName)
+	}
+	if _, err := Hash(key.Public(), nil); !errors.Is(err, ErrNoDNSName) {
+		t.Errorf("Hash of no names: error = %v, want %v", err, ErrNoDNSName)
+	}
+	// A private key isn't a public key MarshalPKIXPublicKey can encode.
+	if got, err := Hash(key, []string{"example.org"}); err == nil {
+		t.Errorf("Hash of a private key = %q, want an error", got)
+	}
+	if got, err := KeyHash(key); err == nil {
+		t.Errorf("KeyHash of a private key = %q, want an error", got)
 	}
 }

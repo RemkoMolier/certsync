@@ -7,6 +7,7 @@
 package recordname
 
 import (
+	"crypto"
 	"crypto/x509"
 	"encoding/asn1"
 	"errors"
@@ -230,4 +231,14 @@ func describe(san asn1.RawValue) string {
 		}
 	}
 	return name
+}
+
+// Hash returns a certificate's HASH.
+func Hash(pub crypto.PublicKey, names []string) (string, error) {
+	return "", errors.New("not implemented")
+}
+
+// KeyHash returns a key's KEYHASH.
+func KeyHash(pub crypto.PublicKey) (string, error) {
+	return "", errors.New("not implemented")
 }
