@@ -142,7 +142,7 @@ func CSRNames(csr *x509.CertificateRequest) ([]string, error) {
 		}
 		var sans []asn1.RawValue
 		if rest, err := asn1.Unmarshal(ext.Value, &sans); err != nil || len(rest) > 0 {
-			return nil, errors.New("malformed subject alternative name extension")
+			return nil, fmt.Errorf("%w: its subject alternative name extension doesn't parse", ErrMalformed)
 		}
 		for _, san := range sans {
 			if san.Class != asn1.ClassContextSpecific || san.Tag != 2 || san.IsCompound {
@@ -176,7 +176,7 @@ func checkAttributes(tbs []byte) error {
 		Attributes []asn1.RawValue `asn1:"tag:0"`
 	}
 	if _, err := asn1.Unmarshal(tbs, &req); err != nil {
-		return fmt.Errorf("malformed CSR: %w", err)
+		return fmt.Errorf("%w: %v", ErrMalformed, err)
 	}
 	requests := 0
 	for _, raw := range req.Attributes {
@@ -185,18 +185,18 @@ func checkAttributes(tbs []byte) error {
 			Values []asn1.RawValue `asn1:"set"`
 		}
 		if rest, err := asn1.Unmarshal(raw.FullBytes, &attr); err != nil || len(rest) > 0 {
-			return errors.New("the CSR has an attribute that doesn't parse")
+			return fmt.Errorf("%w: an attribute doesn't parse", ErrMalformed)
 		}
 		if !attr.Type.Equal(oidExtensionRequest) {
 			continue
 		}
 		requests++
 		if len(attr.Values) != 1 {
-			return fmt.Errorf("the CSR's extensionRequest attribute holds %d values, not 1", len(attr.Values))
+			return fmt.Errorf("%w: its extensionRequest attribute holds %d values, not 1", ErrMalformed, len(attr.Values))
 		}
 	}
 	if requests > 1 {
-		return fmt.Errorf("the CSR has %d extensionRequest attributes, not 1", requests)
+		return fmt.Errorf("%w: it has %d extensionRequest attributes, not 1", ErrMalformed, requests)
 	}
 	return nil
 }
