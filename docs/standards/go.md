@@ -21,7 +21,7 @@ How certsync's Go is written where idiomatic Go leaves more than one good answer
 
 ### Layout and dependencies
 
-- **GO-5.** `cmd/certsync` MUST do no more than read flags and config and wire packages together. The logic MUST live in packages under `internal/`, with short lower-case names other than `util` or `common`, and there MUST be no `pkg/` folder.
+- **GO-5.** `cmd/certsync` MUST do no more than read flags and config, set up [STS-6](status-and-logs.md#logs)'s log handler, wire packages together, log failures at the boundary GO-15 names, and map the outcome to [STS-9](status-and-logs.md#systemd-and-exit-status)'s exit status. The logic MUST live in packages under `internal/`, with short lower-case names other than `util` or `common`, and there MUST be no `pkg/` folder.
 - **GO-6.** Dependencies MUST point inward: domain logic, such as names, hashes and certificate checks, MUST NOT import the command line or concrete infrastructure, such as a DNS or ACME client.
 - **GO-7.** A package MUST get its dependencies, such as a logger, a clock or a client, through its constructor or its parameters. Package-level variables MUST NOT change once initialised, and `init` MUST NOT have side effects.
 - **GO-8.** A package MUST export only the identifiers another package uses.
@@ -33,7 +33,7 @@ Which libraries certsync uses is for [DEP-1 to DEP-6](dependencies.md#rules) and
 
 - **GO-10.** An error that crosses an abstraction boundary MUST gain context there: what was being done, and to what, such as which file or which name.
 - **GO-11.** A function MUST wrap an error with `%w` only when that error is part of its contract, for its callers to test with `errors.Is` or `errors.As`. Otherwise it MUST format it with `%v`, or translate it into an error of its own.
-- **GO-12.** Callers MUST tell errors apart with `errors.Is` and `errors.As`, never by their text.
+- **GO-12.** Callers MUST tell errors apart with `errors.Is` and `errors.As`. Code MUST NOT branch on an error's text; tests MAY check it, for context (GO-10) and leaks (GO-13).
 - **GO-13.** An error from code that may quote its input, such as a parser given a key, a URL, a config value or a credential, MUST be translated, not wrapped or formatted, so the input can't reach a log ([SEC-1](security-review.md#secrets-and-keys), [STS-7](status-and-logs.md#logs)).
 - **GO-14.** Expected failures, those at startup included, MUST be returned as errors and MUST NOT panic, in `main` neither, so that they end as [STS-9](status-and-logs.md#systemd-and-exit-status)'s diagnostics and exit status. A panic MUST mark only a broken invariant: a bug.
 
@@ -49,7 +49,7 @@ These rules add to [SEC-1, SEC-3 and SEC-4](security-review.md#secrets-and-keys)
 - **GO-17.** Private keys, the ACME account key and DNS credentials MUST be handled alike: each held only in unexported fields, and passed no further than its use needs.
 - **GO-18.** Each MUST be serialised, such as encoded to PEM, only by the one function whose job that is, such as the one that writes the key's file.
 - **GO-19.** A type that holds one of them MUST redact itself through `fmt.Formatter` and `slog.LogValuer`, as defence in depth only. Where the type sits in an unexported field of another struct, fmt's `%v`, `%+v` and `%#v` and slog's text handler skip those hooks and print its contents.
-- **GO-20.** Tests MUST show that a secret appears neither in fmt's `%v`, `%+v` and `%#v` nor in the output of slog's text and JSON handlers, for the type that holds it and for each struct of certsync's that holds that type, each as a value and as a pointer.
+- **GO-20.** Tests MUST show that a secret appears neither in fmt's `%v`, `%+v`, `%#v`, `%s` and `%q` nor in the output of slog's text and JSON handlers, for the type that holds it and for each struct of certsync's that holds that type, directly or through other structs, each as a value and as a pointer.
 
 ### Context, concurrency and lifecycle
 
@@ -78,7 +78,7 @@ Four operations give different guarantees. A temporary file renamed into place, 
 
 - **GO-36.** Untrusted input, such as CSRs, DNS answers, config and files in watched folders, MUST be validated where it enters, and its size, its retries and the concurrent work it causes MUST be bounded.
 - **GO-37.** Config MUST be parsed, defaulted and validated before any work starts.
-- **GO-38.** Behaviour that depends on the time MUST take it from an injected clock, and tests MUST NOT wait with `time.Sleep`.
+- **GO-38.** Behaviour that depends on the time MUST take it from an injected clock, and tests MUST NOT wait on the real clock: `time.Sleep` only inside a `testing/synctest` bubble, where time is virtual.
 - **GO-39.** A function that keeps a slice, map or pointer it is given, or returns one it keeps, MUST say in its doc comment whether it copies.
 - **GO-40.** Output whose order matters, such as records, files, metrics and logs, MUST be deterministic, never in map order.
 
@@ -86,7 +86,7 @@ Four operations give different guarantees. A temporary file renamed into place, 
 
 Fakes stay at the edges ([DOD-3](definition-of-done.md#rules)), keys are made fresh ([SEC-2](security-review.md#secrets-and-keys)), and no test data, a fuzz corpus included, holds a secret ([SEC-1](security-review.md#secrets-and-keys)).
 
-- **GO-41.** Tests MUST use only the standard `testing` package, with no assertion library. They SHOULD be table-driven where cases share a shape, and MUST call `t.Helper()` in helpers and use `t.TempDir()` for files.
+- **GO-41.** Tests MUST use only the standard library's testing packages, such as `testing` and `testing/synctest`, and no third-party assertion or test library ([DEP-6](dependencies.md#rules)). They SHOULD be table-driven where cases share a shape, and MUST call `t.Helper()` in helpers and use `t.TempDir()` for files.
 - **GO-42.** Test vectors that the issuer and the client share MUST live in the root `testdata/`, and a package's own fixtures in its own `testdata/`.
 - **GO-43.** Expected values MUST come from a source independent of the code under test wherever one exists, such as an RFC's example, another tool's output or a value worked out by hand.
 - **GO-44.** Tests MUST cover negative and regression cases and, where the code has them, cancellation and shutdown, concurrency, and file-system failures, permissions and no-clobber.
