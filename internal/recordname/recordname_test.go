@@ -4,7 +4,15 @@
 package recordname
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/asn1"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"os"
@@ -147,5 +155,143 @@ func TestNamesVectors(t *testing.T) {
 				t.Errorf("Names(%q) = %q, %v, want %q", c.DNS, got, err, c.Names)
 			}
 		})
+	}
+}
+
+func readCSR(t *testing.T, c vector) *x509.CertificateRequest {
+	t.Helper()
+	data, err := os.ReadFile(vectorDir + c.Case + ".csr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	block, _ := pem.Decode(data)
+	if block == nil || block.Type != "CERTIFICATE REQUEST" {
+		t.Fatalf("%s.csr holds no CSR", c.Case)
+	}
+	csr, err := x509.ParseCertificateRequest(block.Bytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return csr
+}
+
+// Criterion 1: each vector's CSR gives its names, or is refused as the
+// vector says, the way the issuer will read it.
+func TestCSRNamesVectors(t *testing.T) {
+	for _, c := range loadVectors(t).Cases {
+		t.Run(c.Case, func(t *testing.T) {
+			csr := readCSR(t, c)
+			// The dNSNames Go's x509 package reads, which skips the SANs
+			// it has no field for.
+			if !slices.Equal(csr.DNSNames, c.DNS) {
+				t.Errorf("Go reads the dNSNames %q, want %q", csr.DNSNames, c.DNS)
+			}
+			got, err := CSRNames(csr)
+			if c.Refuse != "" {
+				checkRefusal(t, err, c.Refuse, c.Offending)
+				return
+			}
+			if err != nil || !slices.Equal(got, c.Names) {
+				t.Errorf("CSRNames = %q, %v, want %q", got, err, c.Names)
+			}
+		})
+	}
+}
+
+func mustMarshal(t *testing.T, v any) []byte {
+	t.Helper()
+	der, err := asn1.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return der
+}
+
+// attribute is a CSR attribute with the given values.
+func attribute(t *testing.T, oid asn1.ObjectIdentifier, values ...[]byte) asn1.RawValue {
+	set := make([]asn1.RawValue, len(values))
+	for i, v := range values {
+		set[i] = asn1.RawValue{FullBytes: v}
+	}
+	return asn1.RawValue{FullBytes: mustMarshal(t, struct {
+		Type   asn1.ObjectIdentifier
+		Values []asn1.RawValue `asn1:"set"`
+	}{oid, set})}
+}
+
+// extensions is an extensionRequest value asking for a subject
+// alternative name extension that holds the DER GeneralNames given.
+func extensions(t *testing.T, generalNames []byte) []byte {
+	return mustMarshal(t, []pkix.Extension{{Id: asn1.ObjectIdentifier{2, 5, 29, 17}, Value: generalNames}})
+}
+
+// csrFrom makes a CSR that openssl won't write, from a subject and raw
+// attributes, signs it with a fresh key (SEC-2), and parses it.
+func csrFrom(t *testing.T, subject pkix.RDNSequence, attributes ...asn1.RawValue) *x509.CertificateRequest {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spki, err := x509.MarshalPKIXPublicKey(&key.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tbs := mustMarshal(t, struct {
+		Version    int
+		Subject    asn1.RawValue
+		PublicKey  asn1.RawValue
+		Attributes []asn1.RawValue `asn1:"tag:0"`
+	}{0, asn1.RawValue{FullBytes: mustMarshal(t, subject)}, asn1.RawValue{FullBytes: spki}, attributes})
+	digest := sha256.Sum256(tbs)
+	signature, err := ecdsa.SignASN1(rand.Reader, key, digest[:])
+	if err != nil {
+		t.Fatal(err)
+	}
+	csr, err := x509.ParseCertificateRequest(mustMarshal(t, struct {
+		TBS       asn1.RawValue
+		Algorithm pkix.AlgorithmIdentifier
+		Signature asn1.BitString
+	}{asn1.RawValue{FullBytes: tbs}, pkix.AlgorithmIdentifier{Algorithm: asn1.ObjectIdentifier{1, 2, 840, 10045, 4, 3, 2}},
+		asn1.BitString{Bytes: signature, BitLength: 8 * len(signature)}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return csr
+}
+
+// Criterion 1: CSRs whose other names Go's x509 package parses without
+// a word, but doesn't show, are refused.
+func TestCSRNamesHidden(t *testing.T) {
+	extensionRequest := asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 14}
+	dnsName := asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: 2, Bytes: []byte("example.org")}
+	san := mustMarshal(t, []asn1.RawValue{dnsName})
+	plain := attribute(t, extensionRequest, extensions(t, san))
+	if got, err := CSRNames(csrFrom(t, nil, plain)); err != nil || !slices.Equal(got, []string{"example.org"}) {
+		t.Fatalf("CSRNames of a plain CSR = %q, %v", got, err)
+	}
+	unknown := asn1.RawValue{Tag: asn1.TagOctetString, Bytes: []byte{0}}
+	commonName := pkix.RDNSequence{{{Type: asn1.ObjectIdentifier{2, 5, 4, 3}, Value: 42}}}
+	tests := []struct {
+		name string
+		csr  *x509.CertificateRequest
+		err  error  // the kind of refusal, or nil for any error
+		want string // what the error must name
+	}{
+		{"a second value in extensionRequest", csrFrom(t, nil,
+			attribute(t, extensionRequest, extensions(t, san), extensions(t, san))), nil, "extensionRequest"},
+		{"an attribute that doesn't parse", csrFrom(t, nil, plain, asn1.RawValue{FullBytes: []byte{2, 1, 0}}), nil, "attribute"},
+		{"bytes after the GeneralNames", csrFrom(t, nil,
+			attribute(t, extensionRequest, extensions(t, append(san, 0)))), nil, "subject alternative name"},
+		{"a GeneralName of no known type", csrFrom(t, nil, attribute(t, extensionRequest,
+			extensions(t, mustMarshal(t, []asn1.RawValue{dnsName, unknown})))), ErrNotDNSName, "unknown type"},
+		{"a common name that isn't a string", csrFrom(t, commonName, plain), ErrCommonName, "42"},
+		{"a CSR that wasn't parsed", &x509.CertificateRequest{}, nil, "CSR"},
+	}
+	for _, tt := range tests {
+		_, err := CSRNames(tt.csr)
+		if err == nil || tt.err != nil && !errors.Is(err, tt.err) || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%s: error = %v, want %v naming %q", tt.name, err, tt.err, tt.want)
+		}
 	}
 }

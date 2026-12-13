@@ -7,6 +7,7 @@
 package recordname
 
 import (
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"slices"
@@ -104,4 +105,9 @@ func lowerASCII(s string) string {
 		}
 	}
 	return string(b)
+}
+
+// CSRNames returns the names a parsed CSR asks for.
+func CSRNames(csr *x509.CertificateRequest) ([]string, error) {
+	return nil, errors.New("not implemented")
 }
