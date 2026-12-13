@@ -29,8 +29,12 @@ staticcheck:
 vulncheck:
 	go run $(GOVULNCHECK) ./...
 
+# The tests run twice. The race detector needs cgo, but certsync ships as
+# static binaries built without cgo (REL-3), where parts of the standard
+# library, such as os/user, behave differently, so they run that way too.
 test:
-	go test ./...
+	go test -race -shuffle=on ./...
+	CGO_ENABLED=0 go test ./...
 
 licenses:
 	go run $(GO_LICENSES) check ./... --allowed_licenses=$(ALLOWED_LICENSES)
