@@ -123,9 +123,10 @@ var (
 // It reads the subject alternative names itself, since Go's x509
 // package skips those it has no field for, such as an otherName or a
 // constructed dNSName. For the same reason it refuses a CSR with an
-// attribute that doesn't parse, or with an extensionRequest attribute
-// that holds more than one value: x509 skips the first, and reads only
-// the first value of the second.
+// attribute that doesn't parse, which x509 skips, with an
+// extensionRequest attribute that holds more than one value, of which
+// x509 reads only the first, or with more than one extensionRequest
+// attribute, of which openssl shows only the first.
 func CSRNames(csr *x509.CertificateRequest) ([]string, error) {
 	if err := checkAttributes(csr.RawTBSCertificateRequest); err != nil {
 		return nil, err
@@ -173,6 +174,7 @@ func checkAttributes(tbs []byte) error {
 	if _, err := asn1.Unmarshal(tbs, &req); err != nil {
 		return fmt.Errorf("malformed CSR: %w", err)
 	}
+	requests := 0
 	for _, raw := range req.Attributes {
 		var attr struct {
 			Type   asn1.ObjectIdentifier
@@ -181,9 +183,16 @@ func checkAttributes(tbs []byte) error {
 		if rest, err := asn1.Unmarshal(raw.FullBytes, &attr); err != nil || len(rest) > 0 {
 			return errors.New("the CSR has an attribute that doesn't parse")
 		}
-		if attr.Type.Equal(oidExtensionRequest) && len(attr.Values) != 1 {
+		if !attr.Type.Equal(oidExtensionRequest) {
+			continue
+		}
+		requests++
+		if len(attr.Values) != 1 {
 			return fmt.Errorf("the CSR's extensionRequest attribute holds %d values, not 1", len(attr.Values))
 		}
+	}
+	if requests > 1 {
+		return fmt.Errorf("the CSR has %d extensionRequest attributes, not 1", requests)
 	}
 	return nil
 }
