@@ -13,6 +13,7 @@ import (
 	"crypto/x509"
 	"encoding/asn1"
 	"encoding/pem"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -111,6 +112,30 @@ func TestEnsureRefusesBadKeyFile(t *testing.T) {
 			assertUnchanged(t, path, before)
 			assertOnly(t, path)
 		})
+	}
+}
+
+// TestEnsureRefusesHugeKeyFile: a file at the path may be of any size,
+// and certsync reads none past its limit, 64 KiB, into memory.
+func TestEnsureRefusesHugeKeyFile(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		size int64
+		ok   bool
+	}{{64 << 10, true}, {64<<10 + 1, false}, {512 << 20, false}} {
+		key := newECDSA(t, elliptic.P256())
+		path := writeKeyFile(t, pkcs8PEM(t, key), 0o600)
+		// The zeros after the key take no space on disk.
+		if err := os.Truncate(path, tt.size); err != nil {
+			t.Fatal(err)
+		}
+		k, err := hostkey.Ensure(path, hostkey.ECDSAP256, "", "")
+		switch {
+		case tt.ok && (err != nil || !equal(k.Public(), key.Public())):
+			t.Errorf("%d bytes: Ensure = %v, %v; want the key in the file", tt.size, k, err)
+		case !tt.ok && (err == nil || !strings.Contains(err.Error(), fmt.Sprintf("it holds %d bytes, more than the 65536", tt.size))):
+			t.Errorf("%d bytes: Ensure error = %v, want one saying the file is too large", tt.size, err)
+		}
 	}
 }
 
