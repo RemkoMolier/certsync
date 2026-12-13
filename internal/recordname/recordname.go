@@ -272,12 +272,36 @@ func hash(pub crypto.PublicKey, suffix []byte) (string, error) {
 	return hex.EncodeToString(sum[:16]), nil
 }
 
-// ChallengeName returns the name at which a name's challenge is answered.
+// ChallengeName returns NAME.challenge.ZONE, where a name's challenge
+// is answered, and where a wildcard uses its base name (RN-8). The zone
+// is the issuer's, without a trailing dot, which the caller checks.
 func ChallengeName(name, zone string) (string, error) {
-	return "", errors.New("not implemented")
+	n, err := normalise(name)
+	if err != nil {
+		return "", err
+	}
+	return limit("challenge", name, strings.TrimPrefix(n, "*.")+".challenge."+zone)
 }
 
-// IndexName returns the name of a name's index records.
+// IndexName returns NAME.idx.ZONE, where the PTR records of a name's
+// certificates are, and where a wildcard's * is written _wildcard
+// (RN-9). The zone is the issuer's, without a trailing dot, which the
+// caller checks.
 func IndexName(name, zone string) (string, error) {
-	return "", errors.New("not implemented")
+	n, err := normalise(name)
+	if err != nil {
+		return "", err
+	}
+	if rest, ok := strings.CutPrefix(n, "*."); ok {
+		n = "_wildcard." + rest
+	}
+	return limit("index", name, n+".idx."+zone)
+}
+
+// limit refuses a record name longer than 253 characters (RN-10).
+func limit(kind, name, recordName string) (string, error) {
+	if len(recordName) > 253 {
+		return "", fmt.Errorf("the %s name of %q is %w", kind, name, ErrTooLong)
+	}
+	return recordName, nil
 }
