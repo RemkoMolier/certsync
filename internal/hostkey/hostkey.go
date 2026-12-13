@@ -213,15 +213,23 @@ func writeTemp(dir, pattern string, data []byte, gid int, mode fs.FileMode) (nam
 const aclAccess = "system.posix_acl_access"
 
 // onFile calls fn with a path to the open file f itself, through /proc,
-// for the system calls package syscall offers only by path.
+// for the system calls package syscall offers only by path. Where that
+// path doesn't exist, /proc isn't mounted, and the error says so.
 func onFile(f *os.File, fn func(path string) error) error {
 	rc, err := f.SyscallConn()
 	if err != nil {
 		return err
 	}
+	var path string
 	var fnErr error
-	if err := rc.Control(func(fd uintptr) { fnErr = fn("/proc/self/fd/" + strconv.Itoa(int(fd))) }); err != nil {
+	if err := rc.Control(func(fd uintptr) {
+		path = "/proc/self/fd/" + strconv.Itoa(int(fd))
+		fnErr = fn(path)
+	}); err != nil {
 		return err
+	}
+	if errors.Is(fnErr, fs.ErrNotExist) {
+		return fmt.Errorf("%s: %w; is /proc mounted?", path, fnErr)
 	}
 	return fnErr
 }
