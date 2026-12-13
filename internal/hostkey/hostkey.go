@@ -46,6 +46,9 @@ func (k Key) Sign(random io.Reader, digest []byte, opts crypto.SignerOpts) ([]by
 	return k.signer.Sign(random, digest, opts)
 }
 
+// String names the key's type and path. It is a stub, so its tests fail.
+func (k Key) String() string { return "" }
+
 // errExists refuses a file already at the key's path.
 var errExists = errors.New("a file is there already; certsync never overwrites a key, and using an existing one isn't supported yet")
 
