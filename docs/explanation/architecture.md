@@ -121,7 +121,7 @@ sequenceDiagram
   op->>dir: copy HASH.csr
   issuer->>dir: read the whole folder, and check each CSR's signature, key and names
   opt the record keeps an order from an earlier run
-    issuer->>le: fetch its certificate once issued; finalise it only while its CSR is in the folder and its key isn't revoked; drop it only if it was never finalised
+    issuer->>le: fetch its certificate once issued, finalise it only while its CSR is in the folder and its key isn't revoked, and drop it only if it was never finalised
     le-->>issuer: its certificate, if it was issued
   end
   issuer->>ddns: CNAME at _acme-challenge.NAME? (authoritative)
@@ -185,7 +185,7 @@ sequenceDiagram
   opt a daemon's first pass
     client->>client: send READY=1, if it may (STS-10)
   end
-  opt a reload is pending, from this run or an earlier one
+  opt a reload is pending, from this run or an earlier one, and READY=1 isn't being held back
     client->>svc: run each reload command
     client->>client: clear the pending reload once every one succeeded
   end
