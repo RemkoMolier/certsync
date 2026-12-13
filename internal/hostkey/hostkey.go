@@ -92,6 +92,9 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 			return nil, fmt.Errorf("it belongs to user %s, but certsync runs as user %s; certsync must run as the key's owner, or as root", userName(uid), userName(euid))
 		}
 		asRoot = true
+		if err := checkFolder(filepath.Dir(path), uid); err != nil {
+			return nil, err
+		}
 	}
 	f, err := openKey(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -120,6 +123,34 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 	// Closing a file only read can't lose data (GO-28).
 	defer func() { _ = f.Close() }()
 	return load(f, uid, gid)
+}
+
+// checkFolder refuses the key's folder dir unless only root and user uid
+// may write it. Run as root for another user, certsync works in it, and
+// anyone else who may write it could swap files there between its steps.
+func checkFolder(dir string, uid int) error {
+	d, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	fi, err := d.Stat()
+	if err != nil {
+		return err
+	}
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	if !ok {
+		return errors.New("its folder's owner can't be read")
+	}
+	acl, err := hasAccessACL(d)
+	if err != nil {
+		return fmt.Errorf("check its folder for an access ACL: %w", err)
+	}
+	mode, owner := fi.Mode().Perm(), int(st.Uid)
+	if (owner == 0 || owner == uid) && mode&0o022 == 0 && !acl {
+		return nil
+	}
+	return fmt.Errorf("refused, since users other than root and %d may write its folder %s: found mode %04o, owner %d, access ACL %t; want owner 0 or %d, no write for group or others, and no access ACL", uid, dir, mode, owner, acl, uid)
 }
 
 // lookupOwner returns the ID of the user named name and of its primary
