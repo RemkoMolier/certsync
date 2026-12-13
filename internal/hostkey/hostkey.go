@@ -64,9 +64,16 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 	if _, err := ParseType(string(t)); err != nil {
 		return nil, err
 	}
+	uid, err := lookupOwner(owner)
+	if err != nil {
+		return nil, err
+	}
 	gid, err := lookupGroup(group)
 	if err != nil {
 		return nil, err
+	}
+	if euid := os.Geteuid(); euid != uid {
+		return nil, fmt.Errorf("it belongs to user %s, but certsync runs as user %s; certsync must run as the key's owner", userName(uid), userName(euid))
 	}
 	if _, err := os.Lstat(path); err == nil {
 		return nil, errExists
@@ -87,6 +94,23 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 	return k, err
 }
 
+// lookupOwner returns the ID of the user named name, or, if name is
+// empty, the effective user's ID.
+func lookupOwner(name string) (int, error) {
+	if name == "" {
+		return os.Geteuid(), nil
+	}
+	u, err := user.Lookup(name)
+	if err != nil {
+		return 0, fmt.Errorf("look up owner: %w", err)
+	}
+	uid, err := strconv.Atoi(u.Uid)
+	if err != nil {
+		return 0, fmt.Errorf("user %s has ID %q: %w", name, u.Uid, err)
+	}
+	return uid, nil
+}
+
 // lookupGroup returns the ID of the group named name, or -1 if name is
 // empty.
 func lookupGroup(name string) (int, error) {
@@ -102,6 +126,14 @@ func lookupGroup(name string) (int, error) {
 		return 0, fmt.Errorf("group %s has ID %q: %w", name, g.Gid, err)
 	}
 	return gid, nil
+}
+
+// userName names the user with ID uid, by name too where it has one.
+func userName(uid int) string {
+	if u, err := user.LookupId(strconv.Itoa(uid)); err == nil {
+		return fmt.Sprintf("%s (%d)", u.Username, uid)
+	}
+	return strconv.Itoa(uid)
 }
 
 // create makes a key of type t and writes it to path through a
