@@ -83,22 +83,22 @@ func checkLabel(label string) string {
 	case label == "":
 		return "it has an empty label"
 	case len(label) > 63:
-		return fmt.Sprintf("label %q is longer than 63 characters", label)
+		return fmt.Sprintf("label %+q is longer than 63 characters", label)
 	case strings.Contains(label, "*"):
 		return "a * must be the whole first label"
 	case label[0] == '-' || label[len(label)-1] == '-':
-		return fmt.Sprintf("label %q starts or ends with a hyphen", label)
+		return fmt.Sprintf("label %+q starts or ends with a hyphen", label)
 	}
 	for _, c := range []byte(label) {
 		if !('a' <= c && c <= 'z' || '0' <= c && c <= '9' || c == '-') {
-			return fmt.Sprintf("label %q holds a character other than an ASCII letter, digit or hyphen", label)
+			return fmt.Sprintf("label %+q holds a character other than an ASCII letter, digit or hyphen", label)
 		}
 	}
 	return ""
 }
 
 func invalid(name, reason string) error {
-	return fmt.Errorf("%q is %w: %s", name, ErrInvalidName, reason)
+	return fmt.Errorf("%+q is %w: %s", name, ErrInvalidName, reason)
 }
 
 // lowerASCII lowercases only A to Z, so that no other character, such
@@ -160,8 +160,11 @@ func CSRNames(csr *x509.CertificateRequest) ([]string, error) {
 			continue
 		}
 		cn, ok := atv.Value.(string)
-		if _, found := slices.BinarySearch(names, lowerASCII(cn)); !ok || !found {
-			return nil, fmt.Errorf("common name %q is %w", fmt.Sprint(atv.Value), ErrCommonName)
+		if !ok {
+			return nil, fmt.Errorf("a common name that isn't a string is %w", ErrCommonName)
+		}
+		if _, found := slices.BinarySearch(names, lowerASCII(cn)); !found {
+			return nil, fmt.Errorf("common name %+q is %w", cn, ErrCommonName)
 		}
 	}
 	return names, nil
@@ -218,7 +221,7 @@ func describe(san asn1.RawValue) string {
 	case san.IsCompound:
 		return name
 	case san.Tag == 1 || san.Tag == 6:
-		return fmt.Sprintf("%s %q", name, san.Bytes)
+		return fmt.Sprintf("%s %+q", name, san.Bytes)
 	case san.Tag == 7:
 		if ip, ok := netip.AddrFromSlice(san.Bytes); ok {
 			return name + " " + ip.String()
