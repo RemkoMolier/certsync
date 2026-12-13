@@ -17,8 +17,9 @@ ALLOWED_LICENSES := MIT,BSD-2-Clause,BSD-3-Clause,ISC,Apache-2.0,MPL-2.0
 ## check: everything CI checks; run it before asking for review
 check: fmt vet staticcheck vulncheck test licenses markdown links diagrams
 
+# Only files git tracks or would add, so other worktrees in .worktrees/ are left out.
 fmt:
-	@out="$$(gofmt -l .)" || exit 1; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
+	@out="$$(git ls-files -z --cached --others --exclude-standard '*.go' | xargs -0 -r gofmt -l)" || exit 1; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
 
 vet:
 	go vet ./...

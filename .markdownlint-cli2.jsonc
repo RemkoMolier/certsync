@@ -7,5 +7,7 @@
     "MD041": false
   },
   "globs": ["**/*.md"],
+  // Skip what git ignores, such as other branches' worktrees in .worktrees/.
+  "gitignore": true,
   "ignores": ["node_modules/**"]
 }
