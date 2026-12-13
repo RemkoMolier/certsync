@@ -108,7 +108,7 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 		return nil, err
 	}
 	defer f.Close()
-	return load(f)
+	return load(f, uid, gid)
 }
 
 // lookupOwner returns the ID of the user named name, or, if name is
@@ -153,8 +153,11 @@ func userName(uid int) string {
 	return strconv.Itoa(uid)
 }
 
-// load reads the key in the file f.
-func load(f *os.File) (*Key, error) {
+// load checks who may access the file f, then reads the key in it.
+func load(f *os.File, uid, gid int) (*Key, error) {
+	if err := checkAccess(f, uid, gid); err != nil {
+		return nil, err
+	}
 	data, err := io.ReadAll(f)
 	if err != nil {
 		return nil, err
@@ -164,6 +167,45 @@ func load(f *os.File) (*Key, error) {
 		return nil, err
 	}
 	return &Key{signer: key, typ: t, path: f.Name()}, nil
+}
+
+// checkAccess refuses the file f unless it is a regular file owned by
+// user uid, which nobody else may access but group gid, and that only to
+// read it. It checks the open file rather than its path, so the file
+// can't be swapped between the check and the read.
+func checkAccess(f *os.File, uid, gid int) error {
+	fi, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	if !fi.Mode().IsRegular() {
+		return errors.New("it is not a regular file")
+	}
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	if !ok {
+		return errors.New("its owner can't be read")
+	}
+	mode, fileUID, fileGID := fi.Mode().Perm(), int(st.Uid), int(st.Gid)
+	var why string
+	switch {
+	case fileUID != uid:
+		why = fmt.Sprintf("it is owned by user %d, not %d", fileUID, uid)
+	case mode&0o007 != 0:
+		why = "others may access it"
+	case mode&0o030 != 0: // the group may write or execute
+		why = "its group may do more than read it"
+	case mode&0o040 != 0 && gid == -1:
+		why = "its group may read it, but no group is configured"
+	case mode&0o040 != 0 && fileGID != gid:
+		why = fmt.Sprintf("its group may read it, but the configured group is %d", gid)
+	default:
+		return nil
+	}
+	want := fmt.Sprintf("owner %d, and no access for group or others", uid)
+	if gid != -1 {
+		want = fmt.Sprintf("owner %d, at most read for group %d, and no access for others", uid, gid)
+	}
+	return fmt.Errorf("refused, since %s: found mode %04o, owner %d, group %d; want %s", why, mode, fileUID, fileGID, want)
 }
 
 // parse returns the key in data, a PEM file in PKCS #8, SEC 1 or
