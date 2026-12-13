@@ -64,7 +64,7 @@ www.example.org
 
 ## Checks
 
-Test vectors in `testdata/` feed the tests of both the issuer and the client, so neither can drift: the hash, and the `ca` names of a real Let's Encrypt chain. They arrive with the first code that computes them.
+Test vectors in `testdata/` feed the tests of both the issuer and the client, so neither can drift: the hash, and the `ca` names of a real Let's Encrypt chain. The hash vectors are in `testdata/recordname/`, made by `scripts/make-recordname-vectors.sh`; until the issuer and the client exist, they feed the tests of `internal/recordname`, the package both will use. The `ca` names arrive with the first code that computes them.
 
 ## References
 
