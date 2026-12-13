@@ -17,9 +17,16 @@ ALLOWED_LICENSES := MIT,BSD-2-Clause,BSD-3-Clause,ISC,Apache-2.0,MPL-2.0
 ## check: everything CI checks; run it before asking for review
 check: fmt vet staticcheck vulncheck test licenses markdown links diagrams worktrees
 
-# Only files git tracks or would add, so other worktrees in .worktrees/ are left out.
+# The Go files git tracks or would add, so other worktrees in .worktrees/ are
+# left out. The :(glob) pattern matches at every depth even with
+# GIT_GLOB_PATHSPECS set, and GIT_LITERAL_PATHSPECS=0 keeps it a pattern.
+GO_FILES := GIT_LITERAL_PATHSPECS=0 git ls-files -z --cached --others --exclude-standard -- ':(glob)**/*.go'
+
+# Listing the files once on their own first makes fmt fail when git can't
+# list them, which the pipe would hide. It needs an xargs with -0 and -r, as
+# GNU xargs has, and -- keeps gofmt from reading a name such as -x.go as a flag.
 fmt:
-	@out="$$(git ls-files -z --cached --others --exclude-standard '*.go' | xargs -0 -r gofmt -l)" || exit 1; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
+	@$(GO_FILES) >/dev/null || exit 1; out="$$($(GO_FILES) | xargs -0 -r gofmt -l --)" || exit 1; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
 
 vet:
 	go vet ./...
