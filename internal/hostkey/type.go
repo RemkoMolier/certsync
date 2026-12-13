@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: The certsync authors
 // SPDX-License-Identifier: Apache-2.0
 
-// Package hostkey makes a host's private key.
 package hostkey
 
 import (
