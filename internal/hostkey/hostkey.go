@@ -1,15 +1,16 @@
 // SPDX-FileCopyrightText: The certsync authors
 // SPDX-License-Identifier: Apache-2.0
 
-// Package hostkey makes a host's private key.
+// Package hostkey makes a host's private key and reads it back.
 //
 // The key never leaves the host (SEC-3). Its file belongs to the user
 // certsync runs as, and is readable by nobody else, or also by a
 // configured group of the services that use it (SEC-4), and a new key
-// gets no ACL. A file already at the key's path is never overwritten,
-// and is refused until certsync can use an existing key. The package
-// logs nothing, and neither its errors nor a printed or logged [Key]
-// hold any of the key's contents (SEC-1, STS-7).
+// gets no ACL. An existing key is never overwritten, and is refused
+// unless that user holds it, when it is a symbolic link, or when anyone
+// else may access its file, by its mode or by an access ACL. The package
+// logs nothing, and neither its errors nor a printed or logged [Key] hold
+// any of the key's contents (SEC-1, STS-7).
 package hostkey
 
 import (
@@ -56,18 +57,15 @@ func (k Key) LogValue() slog.Value {
 	return slog.GroupValue(slog.String("type", string(k.typ)), slog.String("path", k.path))
 }
 
-// errExists refuses a file already at the key's path.
-var errExists = errors.New("a file is there already; certsync never overwrites a key, and using an existing one isn't supported yet")
-
-// Ensure makes a host key of type t at path, and returns it. The key
-// belongs to the user named owner, and is readable by nobody else, or
-// also by the group named group unless that is empty.
+// Ensure returns the host key at path. If there is none, it first makes
+// one of type t. The key belongs to the user named owner, and is readable
+// by nobody else, or also by the group named group unless that is empty.
 //
 // An empty owner means the effective user: the client's user then needs
 // no name, which a build without cgo can't look up for users that only
 // the name service knows, such as systemd's dynamic users. certsync must
-// run as the owner. Ensure never overwrites a file at path, and refuses
-// one until certsync can use an existing key.
+// run as the owner. It never overwrites a file at path, and never
+// follows a symbolic link there.
 func Ensure(path string, t Type, owner, group string) (*Key, error) {
 	k, err := ensure(path, t, owner, group)
 	if err != nil {
@@ -91,23 +89,26 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 	if euid := os.Geteuid(); euid != uid {
 		return nil, fmt.Errorf("it belongs to user %s, but certsync runs as user %s; certsync must run as the key's owner", userName(uid), userName(euid))
 	}
-	if _, err := os.Lstat(path); err == nil {
-		return nil, errExists
-	} else if !errors.Is(err, fs.ErrNotExist) {
+	f, err := os.Open(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		// certsync owns the new file already, and leaves its group alone
+		// when none is configured.
+		mode := fs.FileMode(0o600)
+		if gid != -1 {
+			mode = 0o640
+		}
+		var k *Key
+		if k, err = create(path, t, gid, mode); !errors.Is(err, fs.ErrExist) {
+			return k, err
+		}
+		// Another process made the key at the same moment: use that one.
+		f, err = os.Open(path)
+	}
+	if err != nil {
 		return nil, err
 	}
-	// certsync owns the new file already, and leaves its group alone when
-	// none is configured.
-	mode := fs.FileMode(0o600)
-	if gid != -1 {
-		mode = 0o640
-	}
-	k, err := create(path, t, gid, mode)
-	if errors.Is(err, fs.ErrExist) {
-		// Another process made a key at the same moment.
-		return nil, errExists
-	}
-	return k, err
+	defer f.Close()
+	return load(f)
 }
 
 // lookupOwner returns the ID of the user named name, or, if name is
@@ -150,6 +151,54 @@ func userName(uid int) string {
 		return fmt.Sprintf("%s (%d)", u.Username, uid)
 	}
 	return strconv.Itoa(uid)
+}
+
+// load reads the key in the file f.
+func load(f *os.File) (*Key, error) {
+	data, err := io.ReadAll(f)
+	if err != nil {
+		return nil, err
+	}
+	key, t, err := parse(data)
+	if err != nil {
+		return nil, err
+	}
+	return &Key{signer: key, typ: t, path: f.Name()}, nil
+}
+
+// parse returns the key in data, a PEM file in PKCS #8, SEC 1 or
+// PKCS #1, and its type, and refuses a key of a type certsync doesn't
+// allow. Its errors never quote the data.
+func parse(data []byte) (crypto.Signer, Type, error) {
+	block, rest := pem.Decode(data)
+	if block != nil && block.Type == "EC PARAMETERS" {
+		// openssl ecparam -genkey writes the curve before the key.
+		block, _ = pem.Decode(rest)
+	}
+	if block == nil {
+		return nil, "", errors.New("it holds no PEM block")
+	}
+	var key any
+	var err error
+	switch block.Type {
+	case "PRIVATE KEY":
+		key, err = x509.ParsePKCS8PrivateKey(block.Bytes)
+	case "EC PRIVATE KEY":
+		key, err = x509.ParseECPrivateKey(block.Bytes)
+	case "RSA PRIVATE KEY":
+		key, err = x509.ParsePKCS1PrivateKey(block.Bytes)
+	default:
+		return nil, "", errors.New("its PEM block holds no PKCS #8, SEC 1 or PKCS #1 key")
+	}
+	if err != nil {
+		// The parser's error is left out, in case it ever quotes the data.
+		return nil, "", errors.New("its key doesn't parse")
+	}
+	t, err := typeOf(key)
+	if err != nil {
+		return nil, "", err
+	}
+	return key.(crypto.Signer), t, nil
 }
 
 // create makes a key of type t and writes it to path through a
