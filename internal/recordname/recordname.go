@@ -8,8 +8,10 @@ package recordname
 
 import (
 	"crypto"
+	"crypto/sha256"
 	"crypto/x509"
 	"encoding/asn1"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/netip"
@@ -233,12 +235,36 @@ func describe(san asn1.RawValue) string {
 	return name
 }
 
-// Hash returns a certificate's HASH.
+// Hash returns the HASH of a certificate for a public key and names, as
+// RN-4 and RN-5 say: the first 16 bytes of SHA-256 over the key's DER
+// SubjectPublicKeyInfo, then the names joined by newlines, in lowercase
+// hexadecimal. It checks and normalises the names with Names first, so
+// a caller can't get another HASH by passing them otherwise.
+//
+// The key is encoded by x509.MarshalPKIXPublicKey, so the issuer, with
+// a CSR's key, and the client, with its own, hash the same bytes.
 func Hash(pub crypto.PublicKey, names []string) (string, error) {
-	return "", errors.New("not implemented")
+	names, err := Names(names)
+	if err != nil {
+		return "", err
+	}
+	return hash(pub, []byte(strings.Join(names, "\n")))
 }
 
-// KeyHash returns a key's KEYHASH.
+// KeyHash returns the KEYHASH of a public key, as RN-11 says: the first
+// 16 bytes of SHA-256 over its DER SubjectPublicKeyInfo, in lowercase
+// hexadecimal.
 func KeyHash(pub crypto.PublicKey) (string, error) {
-	return "", errors.New("not implemented")
+	return hash(pub, nil)
+}
+
+// hash is the first 16 bytes of SHA-256 over the key's DER
+// SubjectPublicKeyInfo and the suffix, in lowercase hexadecimal.
+func hash(pub crypto.PublicKey, suffix []byte) (string, error) {
+	spki, err := x509.MarshalPKIXPublicKey(pub)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(append(spki, suffix...))
+	return hex.EncodeToString(sum[:16]), nil
 }
