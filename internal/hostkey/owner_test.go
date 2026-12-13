@@ -14,6 +14,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/RemkoMolier/certsync/internal/hostkey"
 )
@@ -170,6 +171,26 @@ func TestEnsureAsRootForOwner(t *testing.T) {
 				}
 				assertEmpty(t, dir)
 			}
+		}
+	})
+	t.Run("refuses a folder that is a FIFO", func(t *testing.T) {
+		t.Parallel()
+		dir := filepath.Join(t.TempDir(), "keys")
+		if err := syscall.Mkfifo(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() {
+			_, err := hostkey.Ensure(filepath.Join(dir, "host.key"), hostkey.ECDSAP256, u.Username, "")
+			done <- err
+		}()
+		select {
+		case err := <-done:
+			if err == nil || !strings.Contains(err.Error(), dir+": not a directory") {
+				t.Errorf("Ensure error = %v, want one saying its folder is not a folder", err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("Ensure hadn't returned after 10 seconds")
 		}
 	})
 	t.Run("refuses a key root holds", func(t *testing.T) {
