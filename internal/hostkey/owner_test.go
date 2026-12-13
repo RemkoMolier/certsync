@@ -5,18 +5,21 @@ package hostkey_test
 
 import (
 	"crypto/elliptic"
+	"fmt"
+	"io/fs"
 	"os"
 	"os/user"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/RemkoMolier/certsync/internal/hostkey"
 )
 
-// The key belongs to a named owner, and certsync runs as that owner, as
-// the maintainer decided on #52 (option A).
+// The key belongs to a named owner, and certsync runs as that owner or
+// as root, as the maintainer decided on #52 (option A).
 
 func TestEnsureForItsOwner(t *testing.T) {
 	t.Parallel()
@@ -35,11 +38,10 @@ func TestEnsureForItsOwner(t *testing.T) {
 
 func TestEnsureRefusesOwnerItRunsNotAs(t *testing.T) {
 	t.Parallel()
-	other := userName(t, 0)
 	if os.Geteuid() == 0 {
-		// Root is refused too, for another user's key.
-		other = userName(t, 65534)
+		t.Skip("root may make and use a key for any user")
 	}
+	other := userName(t, 0)
 	for name, data := range map[string][]byte{
 		"no key":       nil,
 		"existing key": pkcs8PEM(t, newECDSA(t, elliptic.P256())),
@@ -69,6 +71,78 @@ func TestEnsureRefusesOwnerItRunsNotAs(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestEnsureAsRootForOwner runs only as root, such as in a user
+// namespace: `unshare --map-auto --map-root-user` with the test binary.
+func TestEnsureAsRootForOwner(t *testing.T) {
+	t.Parallel()
+	if os.Geteuid() != 0 {
+		t.Skip("only root may make or use a key for another user; run the tests as root, such as in a user namespace, to cover this")
+	}
+	u, err := user.Lookup("nobody")
+	if err != nil {
+		t.Skipf("no user nobody to own the key: %v", err)
+	}
+	uid, _ := strconv.Atoi(u.Uid)
+	primary, _ := strconv.Atoi(u.Gid)
+	rootGroup := groupName(t, 0)
+	// A group the new file has from neither root nor its owner.
+	otherGroup, otherGID := "", 0
+	for gid := 1; gid < 1000 && otherGroup == ""; gid++ {
+		if g, err := user.LookupGroupId(strconv.Itoa(gid)); err == nil && gid != primary {
+			otherGroup, otherGID = g.Name, gid
+		}
+	}
+	if otherGroup == "" {
+		t.Skip("no group but 0 and nobody's to give the key")
+	}
+
+	t.Run("makes the key as its owner", func(t *testing.T) {
+		t.Parallel()
+		for _, tt := range []struct {
+			group string
+			mode  fs.FileMode
+			gid   int
+		}{{"", 0o600, primary}, {rootGroup, 0o640, 0}, {otherGroup, 0o640, otherGID}} {
+			path := filepath.Join(t.TempDir(), "host.key")
+			if _, err := hostkey.Ensure(path, hostkey.ECDSAP256, u.Username, tt.group); err != nil {
+				t.Fatalf("group %q: Ensure: %v", tt.group, err)
+			}
+			fi, err := os.Lstat(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			st := fi.Sys().(*syscall.Stat_t)
+			if fi.Mode() != tt.mode || int(st.Uid) != uid || int(st.Gid) != tt.gid {
+				t.Errorf("group %q: made %v, owner %d, group %d; want %v, owner %d, group %d", tt.group, fi.Mode(), st.Uid, st.Gid, tt.mode, uid, tt.gid)
+			}
+			assertOnly(t, path)
+		}
+	})
+	t.Run("accepts a key its owner holds", func(t *testing.T) {
+		t.Parallel()
+		key := newECDSA(t, elliptic.P256())
+		path := writeKeyFile(t, pkcs8PEM(t, key), 0o600)
+		if err := os.Chown(path, uid, primary); err != nil {
+			t.Fatal(err)
+		}
+		k, err := hostkey.Ensure(path, hostkey.ECDSAP256, u.Username, "")
+		if err != nil || !equal(k.Public(), key.Public()) {
+			t.Errorf("Ensure = %v, %v; want the key its owner holds", k, err)
+		}
+	})
+	t.Run("refuses a key root holds", func(t *testing.T) {
+		t.Parallel()
+		key := newECDSA(t, elliptic.P256())
+		data := pkcs8PEM(t, key)
+		path := writeKeyFile(t, data, 0o600)
+		_, err := hostkey.Ensure(path, hostkey.ECDSAP256, u.Username, "")
+		if want := fmt.Sprintf("it is owned by user 0, not %d", uid); err == nil || !strings.Contains(err.Error(), want) {
+			t.Fatalf("Ensure error = %v, want it to say %q", err, want)
+		}
+		assertNoSecret(t, err.Error(), data, key)
+	})
 }
 
 func userName(t *testing.T, uid int) string {
