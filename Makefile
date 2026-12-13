@@ -44,7 +44,7 @@ licenses:
 	go run $(GO_LICENSES) check ./... --allowed_licenses=$(ALLOWED_LICENSES)
 
 markdown:
-	npx --yes $(MARKDOWNLINT)
+	npx --yes --prefer-offline $(MARKDOWNLINT)
 
 links:
 	git ls-files '*.md' | xargs npx --yes $(LINKCHECK) --quiet --config .markdown-link-check.json
