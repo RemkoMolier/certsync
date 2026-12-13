@@ -128,8 +128,10 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 // checkFolder refuses the key's folder dir unless only root and user uid
 // may write it. Run as root for another user, certsync works in it, and
 // anyone else who may write it could swap files there between its steps.
+// It opens dir only as a folder, so a FIFO there fails at once instead
+// of blocking.
 func checkFolder(dir string, uid int) error {
-	d, err := os.Open(dir)
+	d, err := os.OpenFile(dir, os.O_RDONLY|syscall.O_DIRECTORY, 0)
 	if err != nil {
 		return err
 	}
