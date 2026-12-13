@@ -154,9 +154,15 @@ func userName(uid int) string {
 }
 
 // openKey opens the file at path to read it. It doesn't block, so a
-// FIFO there is refused as not a regular file instead of waited on.
+// FIFO there is refused as not a regular file instead of waited on, and
+// it doesn't follow a symbolic link there, so a link can't point
+// certsync at another file.
 func openKey(path string) (*os.File, error) {
-	return os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	if errors.Is(err, syscall.ELOOP) {
+		return nil, errors.New("it is a symbolic link, which certsync doesn't follow")
+	}
+	return f, err
 }
 
 // load checks who may access the file f, then reads the key in it.
