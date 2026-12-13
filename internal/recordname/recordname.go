@@ -43,8 +43,9 @@ var (
 	// ErrTooLong is a name whose challenge or index name would be
 	// longer than 253 characters (RN-10).
 	ErrTooLong = errors.New("longer than 253 characters")
-	// ErrInvalidZone is an issuer's zone that is empty or has an empty
-	// label.
+	// ErrInvalidZone is an issuer's zone with a label that isn't 1 to 63
+	// ASCII letters, digits, hyphens and underscores, or a zone too long
+	// for any record name of the kind asked for (RN-10).
 	ErrInvalidZone = errors.New("not a valid zone")
 )
 
@@ -278,40 +279,70 @@ func hash(pub crypto.PublicKey, suffix []byte) (string, error) {
 // ChallengeName returns NAME.challenge.ZONE, where a name's challenge
 // is answered, and where a wildcard uses its base name (RN-8). The zone
 // is the issuer's, such as _certsync.example.net. It is lowercased, and
-// refused if it is empty or has an empty label, as a dot at either end
-// gives.
+// refused if a label isn't 1 to 63 ASCII letters, digits, hyphens and
+// underscores, as the empty label a dot at either end leaves isn't, or if
+// the zone is too long for any challenge name.
 func ChallengeName(name, zone string) (string, error) {
-	n, z, err := recordParts(name, zone)
+	n, suffix, err := recordParts("challenge", ".challenge.", name, zone)
 	if err != nil {
 		return "", err
 	}
-	return limit("challenge", name, strings.TrimPrefix(n, "*.")+".challenge."+z)
+	return limit("challenge", name, strings.TrimPrefix(n, "*.")+suffix)
 }
 
 // IndexName returns NAME.idx.ZONE, where the PTR records of a name's
 // certificates are, and where a wildcard's * is written _wildcard
-// (RN-9). It checks the zone as ChallengeName does.
+// (RN-9). It checks the zone as ChallengeName does, for index names.
 func IndexName(name, zone string) (string, error) {
-	n, z, err := recordParts(name, zone)
+	n, suffix, err := recordParts("index", ".idx.", name, zone)
 	if err != nil {
 		return "", err
 	}
 	if rest, ok := strings.CutPrefix(n, "*."); ok {
 		n = "_wildcard." + rest
 	}
-	return limit("index", name, n+".idx."+z)
+	return limit("index", name, n+suffix)
 }
 
-// recordParts normalises a name and the issuer's zone for a record name.
-func recordParts(name, zone string) (n, z string, err error) {
+// recordParts normalises a name, and checks and lowercases the issuer's
+// zone, for a record name of a kind whose middle part, such as
+// ".challenge.", joins the two. It returns the name, and the middle part
+// followed by the zone.
+func recordParts(kind, middle, name, zone string) (n, suffix string, err error) {
 	if n, err = normalise(name); err != nil {
 		return "", "", err
 	}
-	z = lowerASCII(zone)
-	if slices.Contains(strings.Split(z, "."), "") {
-		return "", "", fmt.Errorf("%+q is %w: it is empty or has an empty label", zone, ErrInvalidZone)
+	z := lowerASCII(zone)
+	for _, label := range strings.Split(z, ".") {
+		if !zoneLabel(label) {
+			return "", "", fmt.Errorf("%+q is %w: label %+q isn't 1 to 63 ASCII letters, digits, hyphens and underscores", zone, ErrInvalidZone, label)
+		}
 	}
-	return n, z, nil
+	// The shortest name RN-1 allows is one character, such as a. RN-8's
+	// base name of a wildcard is no shorter, and RN-9's _wildcard only
+	// adds to a name, so the shortest record name of a kind is one
+	// character followed by the suffix: a.challenge.ZONE or a.idx.ZONE.
+	// A zone that makes even that longer than 253 characters leaves RN-10
+	// no name to accept, so it is the zone that is refused.
+	suffix = middle + z
+	if 1+len(suffix) > 253 {
+		return "", "", fmt.Errorf("%+q is %w: it is longer than %d characters, so every %s name in it would be longer than 253 (RN-10)", zone, ErrInvalidZone, 252-len(middle), kind)
+	}
+	return n, suffix, nil
+}
+
+// zoneLabel reports whether a lowercased label of the issuer's zone is 1
+// to 63 ASCII letters, digits, hyphens and underscores, as _certsync is.
+func zoneLabel(label string) bool {
+	if label == "" || len(label) > 63 {
+		return false
+	}
+	for _, c := range []byte(label) {
+		if !('a' <= c && c <= 'z' || '0' <= c && c <= '9' || c == '-' || c == '_') {
+			return false
+		}
+	}
+	return true
 }
 
 // limit refuses a record name longer than 253 characters (RN-10).
