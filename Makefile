@@ -12,10 +12,10 @@ LINKCHECK    := markdown-link-check@3.15.0
 # Licences a dependency may have (docs/standards/security-review.md, SEC-13).
 ALLOWED_LICENSES := MIT,BSD-2-Clause,BSD-3-Clause,ISC,Apache-2.0,MPL-2.0
 
-.PHONY: check fmt vet staticcheck vulncheck test licenses markdown links diagrams
+.PHONY: check fmt vet staticcheck vulncheck test licenses markdown links diagrams worktrees
 
 ## check: everything CI checks; run it before asking for review
-check: fmt vet staticcheck vulncheck test licenses markdown links diagrams
+check: fmt vet staticcheck vulncheck test licenses markdown links diagrams worktrees
 
 # Only files git tracks or would add, so other worktrees in .worktrees/ are left out.
 fmt:
@@ -44,3 +44,6 @@ links:
 
 diagrams:
 	scripts/check-diagrams.sh
+
+worktrees:
+	scripts/test-worktrees.sh
