@@ -4,6 +4,7 @@
 # Tools are fetched at exact versions. Go pins their dependencies too;
 # npx pins only the tool itself.
 STATICCHECK  := honnef.co/go/tools/cmd/staticcheck@2026.2.2
+GOLANGCI_LINT := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 GOVULNCHECK  := golang.org/x/vuln/cmd/govulncheck@v1.10.0
 GO_LICENSES  := github.com/google/go-licenses/v2@v2.0.1
 MARKDOWNLINT := markdownlint-cli2@0.24.2
@@ -12,10 +13,10 @@ LINKCHECK    := markdown-link-check@3.15.0
 # Licences a dependency may have (docs/standards/security-review.md, SEC-13).
 ALLOWED_LICENSES := MIT,BSD-2-Clause,BSD-3-Clause,ISC,Apache-2.0,MPL-2.0
 
-.PHONY: check fmt vet staticcheck vulncheck test licenses markdown links diagrams worktrees
+.PHONY: check fmt vet staticcheck lint-proof vulncheck test licenses markdown links diagrams worktrees
 
 ## check: everything CI checks; run it before asking for review
-check: fmt vet staticcheck vulncheck test licenses markdown links diagrams worktrees
+check: fmt vet staticcheck lint-proof vulncheck test licenses markdown links diagrams worktrees
 
 # The Go files git tracks or would add, so other worktrees in .worktrees/ are
 # left out. The :(glob) pattern matches at every depth even with
@@ -37,6 +38,10 @@ vet:
 # The checks staticcheck.conf names, each with its GO rule.
 staticcheck:
 	go run $(STATICCHECK) ./...
+
+# Proves on fixtures that each linter in .golangci.yml catches what it should.
+lint-proof:
+	scripts/check-lint.sh go run $(GOLANGCI_LINT)
 
 # Known vulnerabilities in dependencies (DEP-2) and, through go.mod's
 # toolchain line, in the standard library (GO-48).
