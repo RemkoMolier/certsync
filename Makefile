@@ -20,18 +20,25 @@ check: fmt vet staticcheck vulncheck test licenses markdown links diagrams
 fmt:
 	@out="$$(gofmt -l .)" || exit 1; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
 
+# go vet's default checks, among them printf for a misused %w (GO-11),
+# errorsas (GO-12), waitgroup (GO-24), copylocks (GO-25) and lostcancel
+# (GO-27).
 vet:
 	go vet ./...
 
+# The checks staticcheck.conf names, each with its GO rule.
 staticcheck:
 	go run $(STATICCHECK) ./...
 
+# Known vulnerabilities in dependencies (DEP-2) and, through go.mod's
+# toolchain line, in the standard library (GO-48).
 vulncheck:
 	go run $(GOVULNCHECK) ./...
 
-# The tests run twice. The race detector needs cgo, but certsync ships as
-# static binaries built without cgo (REL-3), where parts of the standard
-# library, such as os/user, behave differently, so they run that way too.
+# The tests run twice (GO-47). The race detector, which GO-24 and GO-25
+# rely on, needs cgo, but certsync ships as static binaries built without
+# cgo (REL-3), where parts of the standard library, such as os/user,
+# behave differently, so they run that way too.
 test:
 	go test -race -shuffle=on ./...
 	CGO_ENABLED=0 go test ./...

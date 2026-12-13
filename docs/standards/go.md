@@ -1,6 +1,6 @@
 ---
 status: active
-applies-to: ["**/*.go", "go.mod"]
+applies-to: ["**/*.go", "go.mod", "staticcheck.conf"]
 decided-in: https://github.com/RemkoMolier/certsync/issues/56
 ---
 
@@ -196,47 +196,31 @@ Here `updater` needs hooks of its own, and GO-20's tests catch it if it has none
 
 ## Checks
 
-[`staticcheck.conf`](../../staticcheck.conf) keeps staticcheck's default checks and adds ST1000, ST1003, ST1016, ST1020, ST1021 and ST1022, and the [`Makefile`](../../Makefile)'s `test` target runs `go test -race -shuffle=on ./...` and `CGO_ENABLED=0 go test ./...`. `make check` runs staticcheck, `go vet` and both test runs. Each rule is checked as follows; where a tool is named, the reviewer judges what it can't see.
+`make check` runs `go vet`, staticcheck, govulncheck and the tests, twice: with the race detector, and without cgo. The [`Makefile`](../../Makefile) marks `go vet`'s checks, govulncheck and the test runs with the GO rules they check, and [`staticcheck.conf`](../../staticcheck.conf) marks staticcheck's checks the same way, each with its reason. Where a check covers only part of a rule, the reviewer judges the rest.
+
+These rules have no linter or vet check, so the tests or the review named here check them ([DOD-17](definition-of-done.md#rules)):
 
 | Rule | Checked by |
 | --- | --- |
 | GO-1 | the reviewer |
-| GO-2 | staticcheck's default ST checks, and ST1000, ST1003, ST1016, ST1020, ST1021 and ST1022; ST1000 skips `package main`, so the reviewer checks a command's package comment |
 | GO-3 | the reviewer |
-| GO-4 | staticcheck, which rejects a `//lint:ignore` without a reason and reports one that matches nothing; the reviewer checks its scope |
-| GO-5 to GO-9 | the reviewer |
-| GO-10 | the reviewer |
-| GO-11 | `go vet`'s printf check, for a misused `%w`; the reviewer, for whether to wrap |
-| GO-12 | `go vet`'s errorsas check and staticcheck's SA1032, for misused `errors.As` and `errors.Is`; the reviewer, for comparing text |
-| GO-13 | a test that the error doesn't hold the input |
+| GO-5 to GO-10 | the reviewer |
+| GO-13 | a test that the error doesn't hold the key, the credential or the input |
 | GO-14 | tests of the exit status (STS-9) |
-| GO-15, GO-16 | the reviewer |
-| GO-17, GO-18 | the reviewer |
-| GO-19 | the tests of GO-20 |
-| GO-20 | those tests; the reviewer checks that they exist |
-| GO-21 | the reviewer |
-| GO-22 | the reviewer |
-| GO-23 | the reviewer |
-| GO-24 | `go test -race`, `go vet`'s waitgroup check, staticcheck's SA2000, and tests of shutdown (GO-44) |
-| GO-25 | `go test -race`, `go vet`'s copylocks check, and staticcheck's SA2001 and SA2003 |
+| GO-15 to GO-18 | the reviewer |
+| GO-19, GO-20 | the tests GO-20 asks for; the reviewer checks that they exist |
+| GO-21 to GO-23 | the reviewer |
 | GO-26 | a test that a second run can't start while the first holds the lock |
-| GO-27 | `go vet`'s lostcancel check, staticcheck's SA5001, and tests of cancellation (GO-44) |
 | GO-28 | tests of failed writes (GO-34), and the reviewer, since a failing `Close` or `Sync` is hard to provoke in a test |
 | GO-29 | the reviewer |
-| GO-30 to GO-33 | the tests of GO-34 |
-| GO-34 | those tests; the reviewer checks the doc comments |
+| GO-30 to GO-34 | the tests GO-34 asks for; the reviewer checks the doc comments |
 | GO-35 | the reviewer |
 | GO-36 | tests, fuzz targets among them (GO-46) |
 | GO-37 | a test that bad config stops the run before any work |
-| GO-38 | the reviewer |
-| GO-39 | the reviewer |
-| GO-40 | a test that runs the output twice, or from inputs in another order |
-| GO-41 | the reviewer |
-| GO-42 to GO-44 | the reviewer |
-| GO-45 | the reviewer |
+| GO-38, GO-39 | the reviewer |
+| GO-40 | a test that makes the output twice, or from inputs in another order |
+| GO-41 to GO-45 | the reviewer |
 | GO-46 | `go test`, which runs the saved inputs; the reviewer checks that the targets exist |
-| GO-47 | `make check`'s two test runs |
-| GO-48 | govulncheck in `make check`, which fails on an advisory in a standard-library function the code calls; the reviewer, for whether the line is the latest; the release workflow, once it exists, before each release |
 
 ## References
 
