@@ -373,3 +373,67 @@ func TestHashRefuses(t *testing.T) {
 		t.Errorf("KeyHash of a private key = %q, want an error", got)
 	}
 }
+
+// Criterion 2: the challenge and index names as RN-7 to RN-9 say,
+// wildcards included.
+func TestRecordNamesVectors(t *testing.T) {
+	v := loadVectors(t)
+	for _, c := range v.Cases {
+		for i, name := range c.Names {
+			got, err := ChallengeName(name, v.Zone)
+			checkRecordName(t, "ChallengeName", name, got, err, c.Challenge[i])
+			got, err = IndexName(name, v.Zone)
+			checkRecordName(t, "IndexName", name, got, err, c.Index[i])
+		}
+	}
+	if got, err := IndexName("*.Example.org", v.Zone); err != nil || got != "_wildcard.example.org.idx."+v.Zone {
+		t.Errorf("IndexName doesn't normalise: %q, %v", got, err)
+	}
+	if _, err := ChallengeName("example.org.", v.Zone); !errors.Is(err, ErrInvalidName) {
+		t.Errorf("ChallengeName of an invalid name: error = %v, want %v", err, ErrInvalidName)
+	}
+}
+
+// checkRecordName fails the test unless a record name is want, or, where
+// want is "too-long", unless RN-10 refused it with an error naming name.
+func checkRecordName(t *testing.T, function, name, got string, err error, want string) {
+	t.Helper()
+	if want == "too-long" {
+		if !errors.Is(err, ErrTooLong) || !strings.Contains(err.Error(), name) {
+			t.Errorf("%s(%q) error = %v, want %v naming it", function, name, err, ErrTooLong)
+		}
+	} else if err != nil || got != want {
+		t.Errorf("%s(%q) = %q, %v, want %q", function, name, got, err, want)
+	}
+}
+
+// Criterion 2: RN-10 refuses a name whose challenge or index name would
+// be longer than 253 characters, and the error names it.
+func TestRecordNamesTooLong(t *testing.T) {
+	const zone = "_certsync.example.net"
+	long := strings.Repeat(strings.Repeat("a", 63)+".", 3) // 192 characters
+	b := func(n int) string { return strings.Repeat("b", n) }
+	tests := []struct {
+		name  string
+		build func(name, zone string) (string, error)
+		ok    bool // the record name is 253 characters, rather than 254
+	}{
+		{long + b(29), ChallengeName, true},
+		{long + b(30), ChallengeName, false},
+		{"*." + long + b(29), ChallengeName, true},
+		{long + b(35), IndexName, true},
+		{long + b(36), IndexName, false},
+		// _wildcard is 8 characters longer than the * it stands for.
+		{"*." + long + b(25), IndexName, true},
+		{"*." + long + b(26), IndexName, false},
+	}
+	for i, tt := range tests {
+		got, err := tt.build(tt.name, zone)
+		if tt.ok && (err != nil || len(got) != 253) {
+			t.Errorf("%d: got %d characters, %v, want 253", i, len(got), err)
+		}
+		if !tt.ok && (!errors.Is(err, ErrTooLong) || !strings.Contains(err.Error(), tt.name)) {
+			t.Errorf("%d: error = %v, want %v naming the name", i, err, ErrTooLong)
+		}
+	}
+}

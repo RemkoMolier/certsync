@@ -40,6 +40,9 @@ var (
 	// common name that parsers read differently, such as a constructed
 	// dNSName, is refused under RN-1 instead.
 	ErrMalformed = errors.New("malformed CSR")
+	// ErrTooLong is a name whose challenge or index name would be
+	// longer than 253 characters (RN-10).
+	ErrTooLong = errors.New("longer than 253 characters")
 )
 
 // Names checks a list of names, as a client's config or a CSR gives
@@ -267,4 +270,14 @@ func hash(pub crypto.PublicKey, suffix []byte) (string, error) {
 	}
 	sum := sha256.Sum256(append(spki, suffix...))
 	return hex.EncodeToString(sum[:16]), nil
+}
+
+// ChallengeName returns the name at which a name's challenge is answered.
+func ChallengeName(name, zone string) (string, error) {
+	return "", errors.New("not implemented")
+}
+
+// IndexName returns the name of a name's index records.
+func IndexName(name, zone string) (string, error) {
+	return "", errors.New("not implemented")
 }
