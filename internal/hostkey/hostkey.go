@@ -165,12 +165,19 @@ func openKey(path string) (*os.File, error) {
 	return f, err
 }
 
+// maxSize is the most bytes a key file may hold. The largest key
+// certsync makes, RSA 4096 in PEM, takes about 3.3 KiB, so this leaves
+// room for a key made by hand, while a huge file at the path can't make
+// certsync read it all into memory.
+const maxSize = 64 << 10
+
 // load checks who may access the file f, then reads the key in it.
 func load(f *os.File, uid, gid int) (*Key, error) {
 	if err := checkAccess(f, uid, gid); err != nil {
 		return nil, err
 	}
-	data, err := io.ReadAll(f)
+	// The file may have grown since its size was checked.
+	data, err := io.ReadAll(io.LimitReader(f, maxSize))
 	if err != nil {
 		return nil, err
 	}
@@ -181,11 +188,11 @@ func load(f *os.File, uid, gid int) (*Key, error) {
 	return &Key{signer: key, typ: t, path: f.Name()}, nil
 }
 
-// checkAccess refuses the file f unless it is a regular file owned by
-// user uid, which nobody else may access but group gid, and that only to
-// read it, and which has no access ACL. It checks the open file rather
-// than its path, so the file can't be swapped between the check and the
-// read.
+// checkAccess refuses the file f unless it is a regular file of at most
+// maxSize bytes, owned by user uid, which nobody else may access but
+// group gid, and that only to read it, and which has no access ACL. It
+// checks the open file rather than its path, so the file can't be
+// swapped between the check and the read.
 func checkAccess(f *os.File, uid, gid int) error {
 	fi, err := f.Stat()
 	if err != nil {
@@ -193,6 +200,9 @@ func checkAccess(f *os.File, uid, gid int) error {
 	}
 	if !fi.Mode().IsRegular() {
 		return errors.New("it is not a regular file")
+	}
+	if fi.Size() > maxSize {
+		return fmt.Errorf("it holds %d bytes, more than the %d of any key certsync reads", fi.Size(), maxSize)
 	}
 	st, ok := fi.Sys().(*syscall.Stat_t)
 	if !ok {
