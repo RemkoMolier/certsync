@@ -29,6 +29,10 @@ var (
 	ErrCommonName = errors.New("not among the DNS names")
 	// ErrInvalidName is a name that isn't a valid host name (RN-1).
 	ErrInvalidName = errors.New("not a valid host name")
+	// ErrMalformed is a CSR that Go's x509 package parses, but that
+	// can't be read in full, or that parsers read differently, so a
+	// caller can count it as a CSR that doesn't parse.
+	ErrMalformed = errors.New("malformed CSR")
 )
 
 // Names checks a list of names, as a client's config or a CSR gives

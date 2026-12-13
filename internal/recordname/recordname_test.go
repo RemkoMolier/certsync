@@ -277,24 +277,24 @@ func TestCSRNamesHidden(t *testing.T) {
 	tests := []struct {
 		name string
 		csr  *x509.CertificateRequest
-		err  error  // the kind of refusal, or nil for any error
+		err  error  // the kind of refusal
 		want string // what the error must name
 	}{
 		{"a second value in extensionRequest", csrFrom(t, nil,
-			attribute(t, extensionRequest, extensions(t, san), extensions(t, san))), nil, "extensionRequest"},
+			attribute(t, extensionRequest, extensions(t, san), extensions(t, san))), ErrMalformed, "extensionRequest"},
 		{"two extensionRequest attributes", csrFrom(t, nil,
-			attribute(t, extensionRequest, keyUsage), plain), nil, "extensionRequest"},
-		{"an attribute that doesn't parse", csrFrom(t, nil, plain, asn1.RawValue{FullBytes: []byte{2, 1, 0}}), nil, "attribute"},
+			attribute(t, extensionRequest, keyUsage), plain), ErrMalformed, "extensionRequest"},
+		{"an attribute that doesn't parse", csrFrom(t, nil, plain, asn1.RawValue{FullBytes: []byte{2, 1, 0}}), ErrMalformed, "attribute"},
 		{"bytes after the GeneralNames", csrFrom(t, nil,
-			attribute(t, extensionRequest, extensions(t, append(san, 0)))), nil, "subject alternative name"},
+			attribute(t, extensionRequest, extensions(t, append(san, 0)))), ErrMalformed, "subject alternative name"},
 		{"a GeneralName of no known type", csrFrom(t, nil, attribute(t, extensionRequest,
 			extensions(t, mustMarshal(t, []asn1.RawValue{dnsName, unknown})))), ErrNotDNSName, "unknown type"},
 		{"a common name that isn't a string", csrFrom(t, commonName, plain), ErrCommonName, "42"},
-		{"a CSR that wasn't parsed", &x509.CertificateRequest{}, nil, "CSR"},
+		{"a CSR that wasn't parsed", &x509.CertificateRequest{}, ErrMalformed, "CSR"},
 	}
 	for _, tt := range tests {
 		_, err := CSRNames(tt.csr)
-		if err == nil || tt.err != nil && !errors.Is(err, tt.err) || !strings.Contains(err.Error(), tt.want) {
+		if !errors.Is(err, tt.err) || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%s: error = %v, want %v naming %q", tt.name, err, tt.err, tt.want)
 		}
 	}
