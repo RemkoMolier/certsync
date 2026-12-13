@@ -121,7 +121,7 @@ sequenceDiagram
   op->>dir: copy HASH.csr
   issuer->>dir: read the whole folder, and check each CSR's signature, key and names
   opt the record keeps an order from an earlier run
-    issuer->>le: fetch its certificate if issued; finalise it only while its CSR is in the folder and its key isn't revoked, else drop it
+    issuer->>le: fetch its certificate once issued; finalise it only while its CSR is in the folder and its key isn't revoked; drop it only if it was never finalised
     le-->>issuer: its certificate, if it was issued
   end
   issuer->>ddns: CNAME at _acme-challenge.NAME? (authoritative)
