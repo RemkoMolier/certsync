@@ -3,14 +3,15 @@
 
 // Package hostkey makes a host's private key and reads it back.
 //
-// The key never leaves the host (SEC-3). Its file belongs to the user
-// certsync runs as, and is readable by nobody else, or also by a
-// configured group of the services that use it (SEC-4), and a new key
-// gets no ACL. An existing key is never overwritten, and is refused
-// unless that user holds it, when it is a symbolic link, or when anyone
-// else may access its file, by its mode or by an access ACL. The package
-// logs nothing, and neither its errors nor a printed or logged [Key] hold
-// any of the key's contents (SEC-1, STS-7).
+// The key never leaves the host (SEC-3). Its file belongs to a given
+// owner, such as the client's user, and is readable by nobody else, or
+// also by a configured group of the services that use it (SEC-4), and a
+// new key gets no ACL. certsync makes or uses it as that owner or as
+// root. An existing key is never overwritten, and is refused unless the
+// owner holds it, when it is a symbolic link, or when anyone else may
+// access its file, by its mode or by an access ACL. The package logs
+// nothing, and neither its errors nor a printed or logged [Key] hold any
+// of the key's contents (SEC-1, STS-7).
 package hostkey
 
 import (
@@ -64,8 +65,14 @@ func (k Key) LogValue() slog.Value {
 // An empty owner means the effective user: the client's user then needs
 // no name, which a build without cgo can't look up for users that only
 // the name service knows, such as systemd's dynamic users. certsync must
-// run as the owner. It never overwrites a file at path, and never
-// follows a symbolic link there.
+// run as the owner, or as root. As root, it makes a key for another
+// owner with that owner's primary group, unless group is given, uses
+// only a key that owner holds, and refuses a folder that anyone but root
+// and the owner may write. The folders above that one must be writable
+// by root alone, which isn't checked: whoever may write them can put a
+// link to another folder in its place. Ensure never overwrites a file at
+// path, and never follows a symbolic link there, so as root, the owner
+// can't point it at another file.
 func Ensure(path string, t Type, owner, group string) (*Key, error) {
 	k, err := ensure(path, t, owner, group)
 	if err != nil {
@@ -201,8 +208,8 @@ func userName(uid int) string {
 
 // openKey opens the file at path to read it. It doesn't block, so a
 // FIFO there is refused as not a regular file instead of waited on, and
-// it doesn't follow a symbolic link there, so a link can't point
-// certsync at another file.
+// it doesn't follow a symbolic link there, which as root would let the
+// key's owner point certsync at any file.
 func openKey(path string) (*os.File, error) {
 	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 	if errors.Is(err, syscall.ELOOP) {
