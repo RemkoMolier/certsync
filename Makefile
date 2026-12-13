@@ -12,10 +12,10 @@ LINKCHECK    := markdown-link-check@3.15.0
 # Licences a dependency may have (docs/standards/security-review.md, SEC-13).
 ALLOWED_LICENSES := MIT,BSD-2-Clause,BSD-3-Clause,ISC,Apache-2.0,MPL-2.0
 
-.PHONY: check fmt vet staticcheck vulncheck test licenses markdown links
+.PHONY: check fmt vet staticcheck vulncheck test licenses markdown links diagrams
 
 ## check: everything CI checks; run it before asking for review
-check: fmt vet staticcheck vulncheck test licenses markdown links
+check: fmt vet staticcheck vulncheck test licenses markdown links diagrams
 
 fmt:
 	@out="$$(gofmt -l .)" || exit 1; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
@@ -40,3 +40,6 @@ markdown:
 
 links:
 	git ls-files '*.md' | xargs npx --yes $(LINKCHECK) --quiet --config .markdown-link-check.json
+
+diagrams:
+	scripts/check-diagrams.sh
