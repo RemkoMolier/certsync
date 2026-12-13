@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: The certsync authors
 // SPDX-License-Identifier: Apache-2.0
 
-// Package recordname works out a certificate's names, as
-// docs/standards/record-names.md says. The issuer and the client will
-// both use it, so they can't disagree.
+// Package recordname works out a certificate's names, its HASH and the
+// names of its records, as docs/standards/record-names.md says. The
+// issuer and the client will both use it, so they can't disagree.
 package recordname
 
 import (
