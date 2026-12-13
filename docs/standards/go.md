@@ -220,8 +220,8 @@ Here `updater` needs hooks of its own, and GO-20's tests catch it if it has none
 | GO-24 | `go test -race`, `go vet`'s waitgroup check, staticcheck's SA2000, and tests of shutdown (GO-44) |
 | GO-25 | `go test -race`, `go vet`'s copylocks check, and staticcheck's SA2001 and SA2003 |
 | GO-26 | a test that a second run can't start while the first holds the lock |
-| GO-27 | `go vet`'s lostcancel check, staticcheck's SA1015 and SA5001, and tests of cancellation (GO-44) |
-| GO-28 | tests of failed writes (GO-34) |
+| GO-27 | `go vet`'s lostcancel check, staticcheck's SA5001, and tests of cancellation (GO-44) |
+| GO-28 | tests of failed writes (GO-34), and the reviewer, since a failing `Close` or `Sync` is hard to provoke in a test |
 | GO-29 | the reviewer |
 | GO-30 to GO-33 | the tests of GO-34 |
 | GO-34 | those tests; the reviewer checks the doc comments |
