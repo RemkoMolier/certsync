@@ -38,7 +38,7 @@ Only `status/ready` issues are picked up. Blocked is not a state: an issue with 
 
 ## How a change is made
 
-1. **One task, one branch, one pull request.** Tasks share a change only when they cannot work apart.
+1. **One task, one branch, one pull request.** Tasks share a change only when they cannot work apart. To work on several branches at once, give each its own git worktree in the `.worktrees/` folder at the repository's root, which git ignores.
 2. **Open it as a draft** and link the issue it closes. Mark it ready only when every known finding is fixed or recorded as a follow-up.
 3. **Tests first.** Turn the acceptance criteria about behaviour into a list of tests, then work through it one failing test at a time ([DOD-4](docs/standards/definition-of-done.md#rules)).
 4. **Keep it small** ([DOD-8](docs/standards/definition-of-done.md#rules)). A change that grows too big is split into stacked pull requests, one concern each, merged in order; each passes the check on its own, and mentions or links a file only once a part before it, or itself, adds that file.
