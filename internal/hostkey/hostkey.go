@@ -171,8 +171,9 @@ func load(f *os.File, uid, gid int) (*Key, error) {
 
 // checkAccess refuses the file f unless it is a regular file owned by
 // user uid, which nobody else may access but group gid, and that only to
-// read it. It checks the open file rather than its path, so the file
-// can't be swapped between the check and the read.
+// read it, and which has no access ACL. It checks the open file rather
+// than its path, so the file can't be swapped between the check and the
+// read.
 func checkAccess(f *os.File, uid, gid int) error {
 	fi, err := f.Stat()
 	if err != nil {
@@ -184,6 +185,10 @@ func checkAccess(f *os.File, uid, gid int) error {
 	st, ok := fi.Sys().(*syscall.Stat_t)
 	if !ok {
 		return errors.New("its owner can't be read")
+	}
+	acl, err := hasAccessACL(f)
+	if err != nil {
+		return fmt.Errorf("check for an access ACL: %w", err)
 	}
 	mode, fileUID, fileGID := fi.Mode().Perm(), int(st.Uid), int(st.Gid)
 	var why string
@@ -198,6 +203,8 @@ func checkAccess(f *os.File, uid, gid int) error {
 		why = "its group may read it, but no group is configured"
 	case mode&0o040 != 0 && fileGID != gid:
 		why = fmt.Sprintf("its group may read it, but the configured group is %d", gid)
+	case acl:
+		why = "it has an access ACL, which may let others access it"
 	default:
 		return nil
 	}
@@ -319,6 +326,18 @@ func writeTemp(dir, pattern string, data []byte, gid int, mode fs.FileMode) (nam
 
 // aclAccess is the extended attribute that holds a file's access ACL.
 const aclAccess = "system.posix_acl_access"
+
+// hasAccessACL reports whether the open file f has an access ACL.
+func hasAccessACL(f *os.File) (bool, error) {
+	err := onFile(f, func(path string) error {
+		_, err := syscall.Getxattr(path, aclAccess, nil)
+		return err
+	})
+	if errors.Is(err, syscall.ENODATA) || errors.Is(err, syscall.EOPNOTSUPP) {
+		return false, nil
+	}
+	return err == nil, err
+}
 
 // onFile calls fn with a path to the open file f itself, through /proc,
 // for the system calls package syscall offers only by path. Where that
