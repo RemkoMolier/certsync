@@ -76,6 +76,14 @@ bad_md "$repo/.worktrees/wip/bad.md"
 expect pass fmt "leave out files in .worktrees/"
 expect pass markdown "leave out files in .worktrees/"
 
+# A plain folder in .worktrees/, not a worktree. git never lists files in
+# a worktree's own repository, so only this case needs the .gitignore rule
+# and --exclude-standard.
+mkdir "$repo/.worktrees/stray"
+bad_go "$repo/.worktrees/stray/bad.go"
+expect pass fmt "leave out a plain folder in .worktrees/"
+rm -r "$repo/.worktrees/stray"
+
 # Bad files outside .worktrees/.
 mkdir "$repo/cmd" "$repo/docs"
 bad_go "$repo/bad.go"
