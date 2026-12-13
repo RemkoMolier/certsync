@@ -153,3 +153,29 @@ func TestEnsureRefusesOtherThanRegularFile(t *testing.T) {
 		})
 	}
 }
+
+// TestEnsureRefusesSymlink: the key is certsync's own file, and as root,
+// following a link there would let its owner point root at any file.
+func TestEnsureRefusesSymlink(t *testing.T) {
+	t.Parallel()
+	target := writeKeyFile(t, pkcs8PEM(t, newECDSA(t, elliptic.P256())), 0o600)
+	before := stateOf(t, target)
+	for name, to := range map[string]string{
+		"to a key": target,
+		"dangling": filepath.Join(t.TempDir(), "missing"),
+	} {
+		path := filepath.Join(t.TempDir(), "host.key")
+		if err := os.Symlink(to, path); err != nil {
+			t.Fatal(err)
+		}
+		_, err := hostkey.Ensure(path, hostkey.ECDSAP256, "", "")
+		if err == nil || !strings.Contains(strings.ReplaceAll(err.Error(), path, ""), "is a symbolic link, which certsync doesn't follow") {
+			t.Errorf("%s: Ensure error = %v, want one saying the path is a symbolic link", name, err)
+		}
+		assertOnly(t, path)
+		if fi, err := os.Lstat(path); err != nil || fi.Mode().Type() != fs.ModeSymlink {
+			t.Errorf("%s: the symlink at the path was replaced", name)
+		}
+	}
+	assertUnchanged(t, target, before)
+}
