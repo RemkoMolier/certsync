@@ -132,8 +132,8 @@ func TestNames(t *testing.T) {
 		"*", "*.", "example.org.", "www..example.org", ".example.org", "", "www example.org",
 		"b\u00fccher.example.org", "\u212aey.example.org"} {
 		_, err := Names([]string{"example.org", bad})
-		if !errors.Is(err, ErrInvalidName) || !strings.Contains(err.Error(), fmt.Sprintf("%q", bad)) {
-			t.Errorf("Names(%q) error = %v, want %v naming it", bad, err, ErrInvalidName)
+		if !errors.Is(err, ErrInvalidName) || !strings.Contains(err.Error(), fmt.Sprintf("%+q", bad)) {
+			t.Errorf("Names(%+q) error = %v, want %v naming it", bad, err, ErrInvalidName)
 		}
 	}
 }
@@ -273,7 +273,10 @@ func TestCSRNamesHidden(t *testing.T) {
 	unknown := asn1.RawValue{Tag: asn1.TagOctetString, Bytes: []byte{0}}
 	// Go reads every extensionRequest attribute; openssl only the first.
 	keyUsage := mustMarshal(t, []pkix.Extension{{Id: asn1.ObjectIdentifier{2, 5, 29, 15}, Value: []byte{3, 2, 5, 160}}})
-	commonName := pkix.RDNSequence{{{Type: asn1.ObjectIdentifier{2, 5, 4, 3}, Value: 42}}}
+	commonName := func(v any) pkix.RDNSequence {
+		return pkix.RDNSequence{{{Type: asn1.ObjectIdentifier{2, 5, 4, 3}, Value: v}}}
+	}
+	visibleString := asn1.RawValue{Tag: 26, Bytes: []byte("example.org")}
 	tests := []struct {
 		name string
 		csr  *x509.CertificateRequest
@@ -289,7 +292,8 @@ func TestCSRNamesHidden(t *testing.T) {
 			attribute(t, extensionRequest, extensions(t, append(san, 0)))), ErrMalformed, "subject alternative name"},
 		{"a GeneralName of no known type", csrFrom(t, nil, attribute(t, extensionRequest,
 			extensions(t, mustMarshal(t, []asn1.RawValue{dnsName, unknown})))), ErrNotDNSName, "unknown type"},
-		{"a common name that isn't a string", csrFrom(t, commonName, plain), ErrCommonName, "42"},
+		{"a common name that isn't a string", csrFrom(t, commonName(42), plain), ErrCommonName, "isn't a string"},
+		{"a common name Go doesn't decode", csrFrom(t, commonName(visibleString), plain), ErrCommonName, "isn't a string"},
 		{"a CSR that wasn't parsed", &x509.CertificateRequest{}, ErrMalformed, "CSR"},
 	}
 	for _, tt := range tests {
