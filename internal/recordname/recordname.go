@@ -277,34 +277,47 @@ func hash(pub crypto.PublicKey, suffix []byte) (string, error) {
 
 // ChallengeName returns NAME.challenge.ZONE, where a name's challenge
 // is answered, and where a wildcard uses its base name (RN-8). The zone
-// is the issuer's, without a trailing dot, which the caller checks.
+// is the issuer's, such as _certsync.example.net. It is lowercased, and
+// refused if it is empty or has an empty label, as a dot at either end
+// gives.
 func ChallengeName(name, zone string) (string, error) {
-	n, err := normalise(name)
+	n, z, err := recordParts(name, zone)
 	if err != nil {
 		return "", err
 	}
-	return limit("challenge", name, strings.TrimPrefix(n, "*.")+".challenge."+zone)
+	return limit("challenge", name, strings.TrimPrefix(n, "*.")+".challenge."+z)
 }
 
 // IndexName returns NAME.idx.ZONE, where the PTR records of a name's
 // certificates are, and where a wildcard's * is written _wildcard
-// (RN-9). The zone is the issuer's, without a trailing dot, which the
-// caller checks.
+// (RN-9). It checks the zone as ChallengeName does.
 func IndexName(name, zone string) (string, error) {
-	n, err := normalise(name)
+	n, z, err := recordParts(name, zone)
 	if err != nil {
 		return "", err
 	}
 	if rest, ok := strings.CutPrefix(n, "*."); ok {
 		n = "_wildcard." + rest
 	}
-	return limit("index", name, n+".idx."+zone)
+	return limit("index", name, n+".idx."+z)
+}
+
+// recordParts normalises a name and the issuer's zone for a record name.
+func recordParts(name, zone string) (n, z string, err error) {
+	if n, err = normalise(name); err != nil {
+		return "", "", err
+	}
+	z = lowerASCII(zone)
+	if slices.Contains(strings.Split(z, "."), "") {
+		return "", "", fmt.Errorf("%+q is %w: it is empty or has an empty label", zone, ErrInvalidZone)
+	}
+	return n, z, nil
 }
 
 // limit refuses a record name longer than 253 characters (RN-10).
 func limit(kind, name, recordName string) (string, error) {
 	if len(recordName) > 253 {
-		return "", fmt.Errorf("the %s name of %q is %w", kind, name, ErrTooLong)
+		return "", fmt.Errorf("the %s name of %+q is %w", kind, name, ErrTooLong)
 	}
 	return recordName, nil
 }
