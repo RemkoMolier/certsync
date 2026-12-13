@@ -96,9 +96,9 @@ Fakes stay at the edges ([DOD-3](definition-of-done.md#rules)), keys are made fr
 
 ### Toolchain
 
-- **GO-48.** `go.mod` MUST name the Go patch release that builds and checks certsync in a `toolchain` line, kept at the latest patch release of its Go version. Until Dependabot is shown to keep the line current, it MUST be raised by hand when a patch release fixes an advisory, and it will be checked before every release once the release workflow exists ([REL-13](releases.md#what-a-release-ships)).
+- **GO-48.** `go.mod` MUST name the Go patch release that builds and checks certsync in a `toolchain` line, which SHOULD be the latest patch release of its Go version. The line MUST be raised when a patch release fixes an advisory that govulncheck reports, and MUST be the latest before each release ([REL-13](releases.md#what-a-release-ships)).
 
-[`actions/setup-go`](https://github.com/actions/setup-go/blob/main/docs/advanced-usage.md) installs the release that line names, and Go's default `GOTOOLCHAIN=auto` [fetches it](https://go.dev/doc/toolchain) on an older local Go.
+The line sets a minimum, not an exact release. Under Go's default `GOTOOLCHAIN=auto`, an older local Go [fetches the named release](https://go.dev/doc/toolchain) and a newer one keeps itself, so every build has at least that release's fixes, unless `GOTOOLCHAIN=local`, which ignores the line. In CI, [`actions/setup-go`](https://github.com/actions/setup-go/blob/main/docs/advanced-usage.md) installs exactly the named release and sets `GOTOOLCHAIN=local`. The release workflow, once it exists, will compare `go version` with the line.
 
 ## Rationale
 
@@ -112,7 +112,7 @@ The file operations differ where it matters. A rename replaces what is there. Cr
 
 The race detector sees only races in the paths the tests run, hence the concurrency tests. It needs cgo, while certsync ships without it, and parts of the standard library, such as `os/user`, behave differently without cgo, so the tests run both ways.
 
-Each static binary carries the standard library of the Go that built it (REL-3), so one named patch release gives CI, every machine and, once they exist, the release builds the same fixes. Without it, each used whichever release it had: on 13 December 2026, a local go1.27.0 with 21 advisories, and CI's cached go1.27.4 with six.
+Each static binary carries the standard library of the Go that built it (REL-3). The `toolchain` line gives every build at least the named release's fixes, unless `GOTOOLCHAIN=local`, and CI exactly that release. Without it, each used whichever release it had: on 13 December 2026, a local go1.27.0 with 21 advisories, and CI's cached go1.27.4 with six.
 
 ## Examples
 
@@ -236,7 +236,7 @@ Here `updater` needs hooks of its own, and GO-20's tests catch it if it has none
 | GO-45 | the reviewer |
 | GO-46 | `go test`, which runs the saved inputs; the reviewer checks that the targets exist |
 | GO-47 | `make check`'s two test runs |
-| GO-48 | `actions/setup-go` and `GOTOOLCHAIN=auto`, which build with the line's release; govulncheck in `make check`, which fails on an advisory in a standard-library function the code calls; the reviewer, for whether the line is current, and the release workflow, once it exists |
+| GO-48 | govulncheck in `make check`, which fails on an advisory in a standard-library function the code calls; the reviewer, for whether the line is the latest; the release workflow, once it exists, before each release |
 
 ## References
 
