@@ -34,8 +34,8 @@ fmt:
 vet:
 	go vet ./...
 
-# staticcheck and the linters the Go standard relies on, as .golangci.yml
-# sets them; go vet runs on its own, above.
+# The linters .golangci.yml enables, staticcheck among them, each with
+# its GO or SEC rule; go vet runs on its own, above.
 lint:
 	go run $(GOLANGCI_LINT) config verify
 	go run $(GOLANGCI_LINT) run ./...
