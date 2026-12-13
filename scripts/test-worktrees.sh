@@ -9,6 +9,13 @@
 # repository, so it never touches the clone it runs from.
 set -eu
 
+# Keep the caller's settings out of the test: git's repository variables,
+# such as GIT_COMMON_DIR, would point git at the clone this runs from, and
+# git and make config, make flags and CDPATH would change the results.
+# shellcheck disable=SC2046 # git prints one variable name per line.
+unset CDPATH GNUMAKEFLAGS MAKEFLAGS MAKELEVEL MFLAGS $(git rev-parse --local-env-vars)
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -19,10 +26,6 @@ trap 'exit 143' TERM
 repo=$tmp/repo
 out=$tmp/out
 status=0
-
-# Keep the user's git config and the calling make out of the test.
-export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE MAKEFLAGS MAKELEVEL MFLAGS
 
 # expect pass|fail TARGET WHAT [REGEX]: runs make TARGET in the scratch
 # repository, checks that it passes or fails, and that a line of its
