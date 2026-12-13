@@ -12,6 +12,10 @@ set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+# dash doesn't run the EXIT trap when a signal ends it, so exit instead.
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 repo=$tmp/repo
 out=$tmp/out
 status=0
