@@ -1,7 +1,14 @@
 // SPDX-FileCopyrightText: The certsync authors
 // SPDX-License-Identifier: Apache-2.0
 
+// Package hostkey makes a host's private key.
 package hostkey
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
 
 // Type is a kind of host key, by the name the config uses for it.
 type Type string
@@ -18,8 +25,27 @@ const (
 // P-384, as Let's Encrypt recommends.
 const Default = ECDSAP384
 
+// types lists every allowed type, the default first.
+var types = []Type{ECDSAP384, ECDSAP256, RSA3072, RSA4096}
+
 // ParseType returns the type named s, or an error listing the allowed
-// types. It is a stub, so its tests fail.
+// types.
 func ParseType(s string) (Type, error) {
-	return "", nil
+	t := Type(s)
+	if !slices.Contains(types, t) {
+		return "", unknownType(s)
+	}
+	return t, nil
+}
+
+func unknownType(s string) error {
+	return fmt.Errorf("unknown host key type %q; %s", s, allowed())
+}
+
+func allowed() string {
+	names := make([]string, len(types))
+	for i, t := range types {
+		names[i] = string(t)
+	}
+	return "allowed: " + strings.Join(names, ", ")
 }
