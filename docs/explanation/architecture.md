@@ -182,8 +182,8 @@ sequenceDiagram
   else otherwise
     client->>client: change nothing, report any failed check
   end
-  opt a daemon's first pass
-    client->>client: send READY=1, if it may (STS-10)
+  opt a daemon that hasn't sent READY=1 yet
+    client->>client: send READY=1, if it may now (STS-10)
   end
   opt a reload is pending, from this run or an earlier one, and READY=1 isn't being held back
     client->>svc: run each reload command
