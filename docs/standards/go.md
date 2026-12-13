@@ -123,12 +123,13 @@ Wrapping only what callers may test for (GO-11, GO-12):
 var ErrNoRecord = errors.New("no record")
 
 // Good: callers can test for ErrNoRecord; the DNS library's error stays out
-// of the contract.
-if len(answer) == 0 {
-    return nil, fmt.Errorf("look up %s: %w", name, ErrNoRecord)
-}
+// of the contract. The error comes first, since a failed query isn't an
+// empty answer (RN-15).
 if err != nil {
     return nil, fmt.Errorf("look up %s: %v", name, err)
+}
+if len(answer) == 0 {
+    return nil, fmt.Errorf("look up %s: %w", name, ErrNoRecord)
 }
 
 // Good: the caller tests for the error in the contract.
