@@ -2,17 +2,34 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package hostkey makes a host's private key.
+//
+// The key never leaves the host (SEC-3). Its file belongs to the user
+// certsync runs as, and is readable by nobody else, or also by a
+// configured group of the services that use it (SEC-4). A file already
+// at the key's path is never overwritten, and is refused until certsync
+// can use an existing key. The package logs nothing, and its errors hold
+// none of the key's contents (SEC-1).
 package hostkey
 
 import (
 	"crypto"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
+	"fmt"
 	"io"
+	"io/fs"
+	"os"
+	"os/user"
+	"path/filepath"
+	"strconv"
 )
 
 // Key is a host's private key, as a [crypto.Signer].
 type Key struct {
 	signer crypto.Signer
+	typ    Type
+	path   string
 }
 
 // Public returns the key's public half.
@@ -23,8 +40,146 @@ func (k Key) Sign(random io.Reader, digest []byte, opts crypto.SignerOpts) ([]by
 	return k.signer.Sign(random, digest, opts)
 }
 
-// Ensure makes a host key of type t at path. It is a stub, so its tests
-// fail.
+// errExists refuses a file already at the key's path.
+var errExists = errors.New("a file is there already; certsync never overwrites a key, and using an existing one isn't supported yet")
+
+// Ensure makes a host key of type t at path, and returns it. The key
+// belongs to the user named owner, and is readable by nobody else, or
+// also by the group named group unless that is empty.
+//
+// An empty owner means the effective user: the client's user then needs
+// no name, which a build without cgo can't look up for users that only
+// the name service knows, such as systemd's dynamic users. certsync must
+// run as the owner. Ensure never overwrites a file at path, and refuses
+// one until certsync can use an existing key.
 func Ensure(path string, t Type, owner, group string) (*Key, error) {
-	return nil, errors.New("not made yet")
+	k, err := ensure(path, t, owner, group)
+	if err != nil {
+		return nil, fmt.Errorf("host key %s: %w", path, err)
+	}
+	return k, nil
+}
+
+func ensure(path string, t Type, owner, group string) (*Key, error) {
+	if _, err := ParseType(string(t)); err != nil {
+		return nil, err
+	}
+	gid, err := lookupGroup(group)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := os.Lstat(path); err == nil {
+		return nil, errExists
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	// certsync owns the new file already, and leaves its group alone when
+	// none is configured.
+	mode := fs.FileMode(0o600)
+	if gid != -1 {
+		mode = 0o640
+	}
+	k, err := create(path, t, gid, mode)
+	if errors.Is(err, fs.ErrExist) {
+		// Another process made a key at the same moment.
+		return nil, errExists
+	}
+	return k, err
+}
+
+// lookupGroup returns the ID of the group named name, or -1 if name is
+// empty.
+func lookupGroup(name string) (int, error) {
+	if name == "" {
+		return -1, nil
+	}
+	g, err := user.LookupGroup(name)
+	if err != nil {
+		return 0, fmt.Errorf("look up group: %w", err)
+	}
+	gid, err := strconv.Atoi(g.Gid)
+	if err != nil {
+		return 0, fmt.Errorf("group %s has ID %q: %w", name, g.Gid, err)
+	}
+	return gid, nil
+}
+
+// create makes a key of type t and writes it to path through a
+// temporary file in the same folder, so path holds either nothing or the
+// whole key. It links that file into place rather than renaming it,
+// since a link fails where path exists, where a rename would replace a
+// key another process made at the same moment. The new file gets group
+// gid, unless that is -1, and mode mode.
+func create(path string, t Type, gid int, mode fs.FileMode) (*Key, error) {
+	signer, err := generate(t)
+	if err != nil {
+		return nil, err
+	}
+	der, err := x509.MarshalPKCS8PrivateKey(signer)
+	if err != nil {
+		return nil, err
+	}
+	data := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})
+	dir := filepath.Dir(path)
+	tmp, err := writeTemp(dir, "."+filepath.Base(path)+".*.tmp", data, gid, mode)
+	if err != nil {
+		return nil, err
+	}
+	err = os.Link(tmp, path)
+	if rmErr := os.Remove(tmp); err == nil {
+		err = rmErr
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := syncDir(dir); err != nil {
+		return nil, err
+	}
+	return &Key{signer: signer, typ: t, path: path}, nil
+}
+
+// writeTemp writes data to a new temporary file in dir and returns its
+// name. The file gets group gid, unless that is -1, set on the open file.
+// Its mode is set explicitly, so the umask doesn't matter.
+func writeTemp(dir, pattern string, data []byte, gid int, mode fs.FileMode) (name string, err error) {
+	f, err := os.CreateTemp(dir, pattern)
+	if err != nil {
+		return "", err
+	}
+	defer func() {
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+		if err != nil {
+			os.Remove(f.Name())
+		}
+	}()
+	if gid != -1 {
+		if err := f.Chown(-1, gid); err != nil {
+			return "", err
+		}
+	}
+	if err := f.Chmod(mode); err != nil {
+		return "", err
+	}
+	if _, err := f.Write(data); err != nil {
+		return "", err
+	}
+	if err := f.Sync(); err != nil {
+		return "", err
+	}
+	return f.Name(), nil
+}
+
+// syncDir makes a change to the entries of dir durable.
+func syncDir(dir string) error {
+	d, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	err = d.Sync()
+	if cerr := d.Close(); err == nil {
+		err = cerr
+	}
+	return err
 }

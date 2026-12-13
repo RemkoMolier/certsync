@@ -4,6 +4,11 @@
 package hostkey
 
 import (
+	"crypto"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/rsa"
 	"fmt"
 	"slices"
 	"strings"
@@ -47,4 +52,19 @@ func allowed() string {
 		names[i] = string(t)
 	}
 	return "allowed: " + strings.Join(names, ", ")
+}
+
+// generate makes a new key of type t.
+func generate(t Type) (crypto.Signer, error) {
+	switch t {
+	case ECDSAP384:
+		return ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	case ECDSAP256:
+		return ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	case RSA3072:
+		return rsa.GenerateKey(rand.Reader, 3072)
+	case RSA4096:
+		return rsa.GenerateKey(rand.Reader, 4096)
+	}
+	return nil, unknownType(string(t))
 }
