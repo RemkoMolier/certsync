@@ -3,10 +3,12 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Tests that the fmt and markdown targets leave out other branches'
-# worktrees in .worktrees/, yet still check every other file, and that
-# fmt fails when git can't list the files or gofmt can't parse one. It
-# runs this repository's Makefile and markdownlint config in a scratch
-# repository, so it never touches the clone it runs from.
+# worktrees in .worktrees/, yet still check the other files, staged or
+# untracked, at the top or in a folder, and with names a shell or gofmt
+# could misread. Also tests that fmt fails when git can't list the files
+# or gofmt can't parse one. It runs this repository's Makefile and
+# markdownlint config in a scratch repository, so it never touches the
+# clone it runs from.
 set -eu
 
 # Keep the caller's settings out of the test: git's repository variables,
@@ -27,21 +29,30 @@ repo=$tmp/repo
 out=$tmp/out
 status=0
 
-# expect pass|fail TARGET WHAT [REGEX]: runs make TARGET in the scratch
-# repository, checks that it passes or fails, and that a line of its
-# output matches REGEX.
+# expect pass|fail TARGET WHAT [REGEX...]: runs make TARGET in the scratch
+# repository, and checks that it passes or fails, and that for each REGEX
+# a line of its output matches it.
 expect() {
-	if make -s -C "$repo" "$2" >"$out" 2>&1; then result=pass; else result=fail; fi
-	if [ "$result" != "$1" ]; then
-		echo "FAIL: make $2 should $1: $3"
-		sed 's/^/  /' "$out"
-		status=1
-	elif [ -n "${4-}" ] && ! grep -qE -- "$4" "$out"; then
-		echo "FAIL: make $2 should print a line matching $4: $3"
+	want=$1 target=$2 what=$3
+	shift 3
+	if make -s -C "$repo" "$target" >"$out" 2>&1; then result=pass; else result=fail; fi
+	problem=
+	if [ "$result" != "$want" ]; then
+		problem="should $want"
+	else
+		for re in "$@"; do
+			if ! grep -qE -- "$re" "$out"; then
+				problem="should print a line matching $re"
+				break
+			fi
+		done
+	fi
+	if [ -n "$problem" ]; then
+		echo "FAIL: make $target $problem: $what"
 		sed 's/^/  /' "$out"
 		status=1
 	else
-		echo "ok: make $2 should $1: $3"
+		echo "ok: make $target should $want: $what"
 	fi
 }
 
@@ -65,18 +76,32 @@ bad_md "$repo/.worktrees/wip/bad.md"
 expect pass fmt "leave out files in .worktrees/"
 expect pass markdown "leave out files in .worktrees/"
 
-printf 'package main\n\nfunc dash() {}\n' >"$repo/-dash.go"
-expect pass fmt "read a file named -dash.go as a file, not a flag"
-rm "$repo/-dash.go"
-
-mkdir "$repo/cmd"
+# Bad files outside .worktrees/.
+mkdir "$repo/cmd" "$repo/docs"
 bad_go "$repo/bad.go"
 bad_go "$repo/cmd/bad.go"
+bad_go "$repo/-dash.go"
+bad_go "$repo/cmd/with space.go"
+bad_go "$repo/cmd/staged.go"
+git -C "$repo" add cmd/staged.go
 bad_md "$repo/bad.md"
+bad_md "$repo/docs/bad.md"
 expect fail fmt "catch an untracked file at the top" '^bad\.go$'
 expect fail fmt "catch an untracked file in a folder" '^cmd/bad\.go$'
-expect fail markdown "catch an untracked file outside .worktrees/" '^bad\.md:'
-rm "$repo/bad.go" "$repo/cmd/bad.go" "$repo/bad.md"
+expect fail fmt "read a file named -dash.go as a file, not a flag" '^-dash\.go$'
+expect fail fmt "catch a file with a space in its name" '^cmd/with space\.go$'
+expect fail fmt "catch a staged file" '^cmd/staged\.go$'
+# The caller's pathspec variables must not narrow or empty the list.
+for var in GIT_GLOB_PATHSPECS GIT_LITERAL_PATHSPECS; do
+	(
+		export "$var=1"
+		expect fail fmt "catch a file in a folder with $var=1" '^cmd/bad\.go$'
+		exit "$status"
+	) || status=1
+done
+expect fail markdown "catch untracked files at the top and in a folder" '^bad\.md:' '^docs/bad\.md:'
+git -C "$repo" rm -q -f cmd/staged.go
+rm "$repo/bad.go" "$repo/cmd/bad.go" "$repo/-dash.go" "$repo/cmd/with space.go" "$repo/bad.md" "$repo/docs/bad.md"
 
 printf 'package main\nfunc broken( {\n' >"$repo/cmd/broken.go"
 expect fail fmt "fail when gofmt can't parse a file" 'broken\.go'
