@@ -24,7 +24,7 @@ How certsync's Go is written where idiomatic Go leaves more than one good answer
 - **GO-5.** `cmd/certsync` MUST do no more than read flags and config, set up [STS-6](status-and-logs.md#logs)'s log handler, wire packages together, log failures at the boundary GO-15 names, and map the outcome to [STS-9](status-and-logs.md#systemd-and-exit-status)'s exit status. The logic MUST live in packages under `internal/`, with short lower-case names other than `util` or `common`, and there MUST be no `pkg/` folder.
 - **GO-6.** Dependencies MUST point inward: domain logic, such as names, hashes and certificate checks, MUST NOT import the command line or concrete infrastructure, such as a DNS or ACME client.
 - **GO-7.** A package MUST get its dependencies, such as a logger, a clock or a client, through its constructor or its parameters. Package-level variables MUST NOT change once initialised, and `init` MUST NOT have side effects.
-- **GO-8.** A package MUST export only the identifiers another package uses.
+- **GO-8.** A package MUST export only the identifiers other packages use, or that its issue says they will use; its own `_test` package doesn't count.
 - **GO-9.** An interface or a type parameter MUST be added only for a need that is shown, such as a fake at an edge ([DOD-3](definition-of-done.md#rules)), never for one that may come ([DOD-10, DOD-11](definition-of-done.md#design-principles)). An interface MUST be small, and declared in the package that uses it.
 
 Which libraries certsync uses is for [DEP-1 to DEP-6](dependencies.md#rules) and [SEC-13](security-review.md#code-and-dependencies), the standard library first (DEP-6).
@@ -34,7 +34,7 @@ Which libraries certsync uses is for [DEP-1 to DEP-6](dependencies.md#rules) and
 - **GO-10.** An error that crosses an abstraction boundary MUST gain context there: what was being done, and to what, such as which file or which name.
 - **GO-11.** A function MUST wrap an error with `%w` only when that error is part of its contract, for its callers to test with `errors.Is` or `errors.As`. Otherwise it MUST format it with `%v`, or translate it into an error of its own.
 - **GO-12.** Callers MUST tell errors apart with `errors.Is` and `errors.As`. Code MUST NOT branch on an error's text; tests MAY check it, for context (GO-10) and leaks (GO-13).
-- **GO-13.** An error from code that may quote its input, such as a parser given a key, a URL, a config value or a credential, MUST be translated, not wrapped or formatted, so the input can't reach a log ([SEC-1](security-review.md#secrets-and-keys), [STS-7](status-and-logs.md#logs)).
+- **GO-13.** An error from code that may quote a key, a credential, or input that may hold one, such as a URL or a whole config file, MUST be translated, not wrapped or formatted, so it can't reach a log ([SEC-1](security-review.md#secrets-and-keys), [STS-7](status-and-logs.md#logs)). An error MAY quote a plain config value, such as a user or group name.
 - **GO-14.** Expected failures, those at startup included, MUST be returned as errors and MUST NOT panic, in `main` neither, so that they end as [STS-9](status-and-logs.md#systemd-and-exit-status)'s diagnostics and exit status. A panic MUST mark only a broken invariant: a bug.
 
 ### Logging
@@ -67,7 +67,7 @@ These rules add to [SEC-1, SEC-3 and SEC-4](security-review.md#secrets-and-keys)
 Four operations give different guarantees. A temporary file renamed into place, for instance, replaces whatever was there, so it can't stand in for creating without replacing.
 
 - **GO-29.** Code that writes a file MUST use the operation below whose guarantees it needs, and MUST NOT use one in place of another.
-- **GO-30.** **Create without replacing**, as for the host key: the file MUST have its permissions before it appears at its path, an existing file MUST NOT be replaced, and concurrent creators MUST end with one file.
+- **GO-30.** **Create without replacing**, as for the host key: the file MUST appear at its path whole. It MUST be written to a temporary file in the same folder with its permissions set, synced, and then linked into place, so that it never replaces an existing file, and concurrent creators end with one file.
 - **GO-31.** **Replace atomically**, as for the metrics file ([STS-2](status-and-logs.md#metrics)) and the state file beside it: the code MUST write a temporary file in the same folder, and rename it over the old one.
 - **GO-32.** **Switch a release**, as the client will, to install a certificate: the switch MUST be one rename, so a reader sees the old release or the new one, never a mix.
 - **GO-33.** **Make durable**, where data must survive a crash: the file MUST be synced before it is linked or renamed into place, and its folder after.
@@ -104,11 +104,11 @@ Fakes stay at the edges ([DOD-3](definition-of-done.md#rules)), keys are made fr
 
 Agents write certsync's code in parallel, each from its own brief. Where idiomatic Go leaves a choice open, two of them can choose differently, every brief has to repeat the choice, and a reviewer has no rule to cite. This standard settles each such choice once. Each rule stands on its own reasons, not on which code came first, and the common guides stay its baseline by link, so this file stays short ([DOD-12](definition-of-done.md#design-principles)).
 
-Each failure has one owner: the package returns it with context, and the run logs it once. Logging and returning as well puts one failure in the logs twice; wrapping by habit makes a library's error type part of certsync's contract by accident.
+Each failure has one owner: the package returns it with context, and the run logs it once. Logging and returning as well puts one failure in the logs twice; wrapping by habit makes a library's error type part of certsync's contract by accident. GO-16 leaves `slog.SetDefault` open until a dependency logs through slog's default logger; `main` can then point it at STS-6's handler.
 
 The formatting hooks are only a second line. fmt can't call a method on a value it reaches through an unexported field, so a struct that holds a redacting type that way prints the secret, and so does slog's text handler, which formats through fmt. Keeping secrets in few places, and tests of how they print, are what keep them out of logs.
 
-The file operations differ where it matters. A rename replaces what is there; creating a file exclusively doesn't, but shows it half-written; and neither survives a crash without a sync. Naming each operation by its guarantee keeps one from being used for another.
+The file operations differ where it matters. A rename replaces what is there. Creating a file exclusively doesn't, but shows it half-written, so a file created without replacing is written aside and linked into place, which fails if the name is taken. Neither a rename nor a link survives a crash without a sync. Naming each operation by its guarantee keeps one from being used for another.
 
 The race detector sees only races in the paths the tests run, hence the concurrency tests. It needs cgo, while certsync ships without it, and parts of the standard library, such as `os/user`, behave differently without cgo, so the tests run both ways.
 
