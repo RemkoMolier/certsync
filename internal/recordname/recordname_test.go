@@ -271,6 +271,8 @@ func TestCSRNamesHidden(t *testing.T) {
 		t.Fatalf("CSRNames of a plain CSR = %q, %v", got, err)
 	}
 	unknown := asn1.RawValue{Tag: asn1.TagOctetString, Bytes: []byte{0}}
+	// Go reads every extensionRequest attribute; openssl only the first.
+	keyUsage := mustMarshal(t, []pkix.Extension{{Id: asn1.ObjectIdentifier{2, 5, 29, 15}, Value: []byte{3, 2, 5, 160}}})
 	commonName := pkix.RDNSequence{{{Type: asn1.ObjectIdentifier{2, 5, 4, 3}, Value: 42}}}
 	tests := []struct {
 		name string
@@ -280,6 +282,8 @@ func TestCSRNamesHidden(t *testing.T) {
 	}{
 		{"a second value in extensionRequest", csrFrom(t, nil,
 			attribute(t, extensionRequest, extensions(t, san), extensions(t, san))), nil, "extensionRequest"},
+		{"two extensionRequest attributes", csrFrom(t, nil,
+			attribute(t, extensionRequest, keyUsage), plain), nil, "extensionRequest"},
 		{"an attribute that doesn't parse", csrFrom(t, nil, plain, asn1.RawValue{FullBytes: []byte{2, 1, 0}}), nil, "attribute"},
 		{"bytes after the GeneralNames", csrFrom(t, nil,
 			attribute(t, extensionRequest, extensions(t, append(san, 0)))), nil, "subject alternative name"},
