@@ -7,6 +7,12 @@
 # index names that docs/standards/record-names.md gives each CSR, or the
 # kind of refusal. It works them out with openssl and coreutils, not with
 # certsync's code, so the tests don't check that code against itself.
+# Each case also lists its CSR's dNSNames as written, under "dns".
+#
+# RN-10 limits record names, not names. So a case whose challenge or
+# index name would be longer than 253 characters keeps its names, HASH
+# and KEYHASH, and that challenge or index name is written "too-long",
+# the kind of refusal it earns, instead.
 #
 # Every run makes new keys, so every CSR and hash changes. The private
 # keys stay in a temporary directory that is deleted on exit; none is
@@ -54,6 +60,17 @@ hex() {
 	printf '%s' "$1" | od -An -tx1 | tr -d ' \n'
 }
 
+# label prints a label of N letters a.
+label() {
+	printf "%0${1}d" 0 | tr 0 a
+}
+
+# limit writes each line of its standard input, or "too-long" for one
+# longer than 253 characters (RN-10).
+limit() {
+	awk '{ print (length($0) > 253 ? "too-long" : $0) }'
+}
+
 # accept NAME KEYTYPE SUBJECT DNSNAME... adds a CSR to accept.
 accept() {
 	name=$1 keytype=$2 subject=$3
@@ -74,15 +91,18 @@ accept() {
       "names": $(printf '%s\n' "$names" | list),
       "hash": "$hash",
       "keyhash": "$keyhash",
-      "challenge": $(printf '%s\n' "$names" | sed "s/^\*\.//; s/\$/.challenge.$zone/" | list),
-      "index": $(printf '%s\n' "$names" | sed "s/^\*\./_wildcard./; s/\$/.idx.$zone/" | list)
+      "challenge": $(printf '%s\n' "$names" | sed "s/^\*\.//; s/\$/.challenge.$zone/" | limit | list),
+      "index": $(printf '%s\n' "$names" | sed "s/^\*\./_wildcard./; s/\$/.idx.$zone/" | limit | list)
     },
 EOF
 }
 
 # refuse NAME KIND OFFENDING SUBJECT SAN DNSNAME... adds a CSR to refuse
 # as KIND, with an error that names OFFENDING. The DNSNAMEs are the
-# dNSNames in SAN, as Go's x509 package reads them.
+# dNSNames in SAN, as Go's x509 package reads them. Checked as a list of
+# names, as a client's config gives them, they earn the same refusal
+# only for the invalid-name and no-dns-name kinds; the not-dns-name and
+# common-name refusals need the CSR.
 refuse() {
 	name=$1 kind=$2 offending=$3
 	csr "$name" p256 "$4" "$5"
@@ -96,11 +116,17 @@ mkdir -p "$out"
 rm -f "$out"/*.csr "$out/vectors.json"
 
 accept wildcard p256 / '*.example.org' example.org
-accept idn p256 / xn--bcher-kva.example.org
+accept idn p256 / XN--Bcher-KVA.example.org
 accept duplicates p256 / www.example.org Example.org example.org
 accept common-name p256 /CN=WWW.Example.org www.example.org example.org
 accept p384 p384 / p384.example.org
 accept rsa rsa / rsa.example.org
+# RN-10: with this zone, a challenge name is 32 characters longer than
+# its name, and an index name 26, or 34 for a wildcard's.
+three=$(label 63).$(label 63).$(label 63)
+accept challenge-253 p256 / "$three.$(label 17).example.org"
+accept challenge-254 p256 / "$three.$(label 18).example.org"
+accept wildcard-index-254 p256 / "*.$three.$(label 14).example.org"
 
 refuse ip-san not-dns-name 192.0.2.1 / DNS:example.org,IP:192.0.2.1 example.org
 refuse email-san not-dns-name admin@example.org / DNS:example.org,email:admin@example.org example.org
@@ -112,9 +138,9 @@ refuse constructed-san not-dns-name 'constructed dNSName' / \
 	"DER:3020820b$(hex example.org)a211160f$(hex www.example.org)" example.org
 refuse cn-not-among-names common-name other.example.org /CN=other.example.org DNS:example.org example.org
 refuse second-cn-not-among-names common-name other.example.org /CN=other.example.org/CN=example.org DNS:example.org example.org
-refuse no-san no-dns-name '' /CN=example.org ''
+refuse no-san no-dns-name '' / ''
 refuse empty-san no-dns-name '' / DER:3000
-long=$(printf '%064d' 0 | tr 0 a).example.org
+long=$(label 64).example.org
 refuse long-label invalid-name "$long" / "DNS:example.org,DNS:$long" example.org "$long"
 for bad in leading-hyphen:-www.example.org trailing-hyphen:www-.example.org \
 	underscore:_www.example.org 'star-in-label:a*.example.org' \
