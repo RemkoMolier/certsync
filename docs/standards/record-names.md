@@ -64,7 +64,7 @@ www.example.org
 
 ## Checks
 
-Test vectors in `testdata/` feed the tests of both the issuer and the client, so neither can drift: the hash, and the `ca` names of a real Let's Encrypt chain. The hash vectors are in `testdata/recordname/`, made by `scripts/make-recordname-vectors.sh`; until the issuer and the client exist, they feed the tests of `internal/recordname`, the package both will use. The `ca` names arrive with the first code that computes them.
+Test vectors in `testdata/` are to feed the tests of both the issuer and the client, so neither can drift. Those for the names and the hash are in `testdata/recordname/`, made by `scripts/make-recordname-vectors.sh`: each CSR's names or kind of refusal, HASH, KEYHASH, and challenge and index names, each marked where RN-10 refuses it. Until the issuer and the client exist, they feed the tests of `internal/recordname`, the package both will use. Vectors for the `ca` names of a real Let's Encrypt chain will arrive with the first code that computes them.
 
 ## References
 
