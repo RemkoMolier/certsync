@@ -209,6 +209,7 @@ func mustMarshal(t *testing.T, v any) []byte {
 
 // attribute is a CSR attribute with the given values.
 func attribute(t *testing.T, oid asn1.ObjectIdentifier, values ...[]byte) asn1.RawValue {
+	t.Helper()
 	set := make([]asn1.RawValue, len(values))
 	for i, v := range values {
 		set[i] = asn1.RawValue{FullBytes: v}
@@ -222,6 +223,7 @@ func attribute(t *testing.T, oid asn1.ObjectIdentifier, values ...[]byte) asn1.R
 // extensions is an extensionRequest value asking for a subject
 // alternative name extension that holds the DER GeneralNames given.
 func extensions(t *testing.T, generalNames []byte) []byte {
+	t.Helper()
 	return mustMarshal(t, []pkix.Extension{{Id: asn1.ObjectIdentifier{2, 5, 29, 17}, Value: generalNames}})
 }
 
