@@ -41,7 +41,8 @@ lint:
 	go run $(GOLANGCI_LINT) run ./...
 
 # Proves on fixtures that each linter in .golangci.yml catches what it
-# should, then tests that the proof fails when it can't list the linters.
+# should, then tests that the proof fails when it can't list the linters,
+# or when a setting would let make lint pass on findings.
 lint-proof:
 	scripts/check-lint.sh go run $(GOLANGCI_LINT)
 	scripts/check-lint-test.sh go run $(GOLANGCI_LINT)
