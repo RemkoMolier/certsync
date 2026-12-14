@@ -142,7 +142,8 @@ func checkFolder(dir string, uid int) error {
 	if err != nil {
 		return err
 	}
-	defer d.Close()
+	// Closing a folder only read can't lose data (GO-28).
+	defer func() { _ = d.Close() }()
 	fi, err := d.Stat()
 	if err != nil {
 		return err
