@@ -10,6 +10,8 @@ A decision is proposed and discussed as an RFC issue first. Only an accepted one
 - **YYYY-MM-DD, [#NN](https://github.com/RemkoMolier/certsync/issues/NN):** The corrected fact, or how the decision applies.
 ```
 
+An ADR with no **Notes** heading gets one at its end with its first note. A note leaves the front matter as it is: the note itself names its issue.
+
 A change to what was decided still needs an RFC, and a new ADR that supersedes the old one; the old one says so in its `status`.
 
 An ADR or standard settled with the maintainer in the initial design, before this repository and its RFC issues existed, says so in its `decided-in`, or names the RFC of the first backlog it came from; later ones name their RFC issue.
