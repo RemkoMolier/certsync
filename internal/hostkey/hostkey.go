@@ -56,7 +56,7 @@ var errExists = errors.New("a file is there already; certsync never overwrites a
 func Ensure(path string, t Type, owner, group string) (*Key, error) {
 	k, err := ensure(path, t, owner, group)
 	if err != nil {
-		return nil, fmt.Errorf("host key %s: %w", path, err)
+		return nil, fmt.Errorf("host key %s: %v", path, err)
 	}
 	return k, nil
 }
@@ -103,11 +103,11 @@ func lookupOwner(name string) (int, error) {
 	}
 	u, err := user.Lookup(name)
 	if err != nil {
-		return 0, fmt.Errorf("look up owner: %w", err)
+		return 0, fmt.Errorf("look up owner: %v", err)
 	}
 	uid, err := strconv.Atoi(u.Uid)
 	if err != nil {
-		return 0, fmt.Errorf("user %s has ID %q: %w", name, u.Uid, err)
+		return 0, fmt.Errorf("user %s has ID %q: %v", name, u.Uid, err)
 	}
 	return uid, nil
 }
@@ -120,11 +120,11 @@ func lookupGroup(name string) (int, error) {
 	}
 	g, err := user.LookupGroup(name)
 	if err != nil {
-		return 0, fmt.Errorf("look up group: %w", err)
+		return 0, fmt.Errorf("look up group: %v", err)
 	}
 	gid, err := strconv.Atoi(g.Gid)
 	if err != nil {
-		return 0, fmt.Errorf("group %s has ID %q: %w", name, g.Gid, err)
+		return 0, fmt.Errorf("group %s has ID %q: %v", name, g.Gid, err)
 	}
 	return gid, nil
 }
@@ -231,7 +231,7 @@ func onFile(f *os.File, fn func(path string) error) error {
 		return err
 	}
 	if errors.Is(fnErr, fs.ErrNotExist) {
-		return fmt.Errorf("%s: %w; is /proc mounted?", path, fnErr)
+		return fmt.Errorf("%s: %v; is /proc mounted?", path, fnErr)
 	}
 	return fnErr
 }
