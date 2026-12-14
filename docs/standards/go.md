@@ -98,7 +98,7 @@ Fakes stay at the edges ([DOD-3](definition-of-done.md#rules)), keys are made fr
 
 - **GO-48.** `go.mod` MUST name the Go patch release that builds and checks certsync in a `toolchain` line, which SHOULD be the latest patch release of its Go version. The line MUST be raised when a patch release fixes an advisory that govulncheck reports, and MUST be the latest before each release ([REL-13](releases.md#what-a-release-ships)).
 
-The line sets a minimum, not an exact release. Under Go's default `GOTOOLCHAIN=auto`, an older local Go [fetches the named release](https://go.dev/doc/toolchain) and a newer one keeps itself, so every build has at least that release's fixes, unless `GOTOOLCHAIN=local`, which ignores the line. In CI, [`actions/setup-go`](https://github.com/actions/setup-go/blob/main/docs/advanced-usage.md) installs exactly the named release and sets `GOTOOLCHAIN=local`. The release workflow, once it exists, will compare `go version` with the line.
+The line sets a minimum, not an exact release. Under Go's default `GOTOOLCHAIN=auto`, an older local Go [fetches the named release](https://go.dev/doc/toolchain) and a newer one keeps itself, so every build has at least that release's fixes, unless `GOTOOLCHAIN` is `local` or names a release on its own, such as `go1.27.0`; either ignores the line. In CI, [`actions/setup-go`](https://github.com/actions/setup-go/blob/main/docs/advanced-usage.md) installs exactly the named release and sets `GOTOOLCHAIN=local`. The release workflow, once it exists, will compare `go version` with the line.
 
 ## Rationale
 
@@ -112,7 +112,7 @@ The file operations differ where it matters. A rename replaces what is there. Cr
 
 The race detector sees only races in the paths the tests run, hence the concurrency tests. It needs cgo, while certsync ships without it, and parts of the standard library, such as `os/user`, behave differently without cgo, so the tests run both ways.
 
-Each static binary carries the standard library of the Go that built it (REL-3). The `toolchain` line gives every build at least the named release's fixes, unless `GOTOOLCHAIN=local`, and CI exactly that release. Without it, each used whichever release it had: on 13 December 2026, a local go1.27.0 with 21 advisories, and CI's cached go1.27.4 with six.
+Each static binary carries the standard library of the Go that built it (REL-3). The `toolchain` line gives every build at least the named release's fixes, unless `GOTOOLCHAIN` is `local` or names a release on its own, and CI exactly that release. Without it, each used whichever release it had: on 13 December 2026, a local go1.27.0 with 21 advisories, and CI's cached go1.27.4 with six.
 
 ## Examples
 
