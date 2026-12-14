@@ -44,8 +44,9 @@ mkdir "$work/fixtures/internal/bidichk"
 cd "$work/fixtures"
 
 # Findings, as "file:line linter", or "file:line linter:CHECK" where the
-# message starts with the check, as staticcheck's and gosec's do.
-"$@" run --config "$config" --issues-exit-code=0 --show-stats=false \
+# message starts with the check, as staticcheck's and gosec's do. Every
+# finding on a line is reported, so a wanted one can't hide another.
+"$@" run --config "$config" --issues-exit-code=0 --show-stats=false --uniq-by-line=false \
 	--output.tab.path=stdout --output.tab.colors=false ./... >"$work/found.txt"
 awk '{
 	split($1, pos, ":")

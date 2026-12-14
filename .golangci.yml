@@ -191,6 +191,8 @@ linters:
         text: net\.Listen
 
 issues:
-  # Every finding is reported, so none hides behind a cap.
+  # Every finding is reported, so none hides behind a cap, or behind
+  # another finding on its line.
   max-issues-per-linter: 0
   max-same-issues: 0
+  uniq-by-line: false
