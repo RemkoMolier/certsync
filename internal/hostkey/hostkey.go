@@ -238,8 +238,8 @@ func checkAccess(f *os.File, uid, gid int) error {
 }
 
 // parse returns the key in data, a PEM file in PKCS #8, SEC 1 or
-// PKCS #1, and its type, and refuses a key of a type certsync doesn't
-// allow. Its errors never quote the data.
+// PKCS #1, and its type, and refuses an encrypted key and a key of a
+// type certsync doesn't allow. Its errors never quote the data.
 func parse(data []byte) (crypto.Signer, Type, error) {
 	block, rest := pem.Decode(data)
 	if block != nil && block.Type == "EC PARAMETERS" {
@@ -248,6 +248,12 @@ func parse(data []byte) (crypto.Signer, Type, error) {
 	}
 	if block == nil {
 		return nil, "", errors.New("it holds no PEM block")
+	}
+	// PKCS #8 marks an encrypted key by its block's type, and OpenSSL's
+	// older form by a header (RFC 1421). certsync signs unattended, so it
+	// has no passphrase to give.
+	if block.Type == "ENCRYPTED PRIVATE KEY" || block.Headers["Proc-Type"] == "4,ENCRYPTED" {
+		return nil, "", errors.New("its key is encrypted, but certsync needs it unencrypted, protected by its file's owner and mode instead")
 	}
 	var key any
 	var err error
