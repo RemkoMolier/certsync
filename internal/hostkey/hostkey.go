@@ -107,7 +107,8 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	// Closing a file only read can't lose data (GO-28).
+	defer func() { _ = f.Close() }()
 	return load(f, uid, gid)
 }
 
