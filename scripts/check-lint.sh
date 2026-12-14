@@ -18,6 +18,11 @@
 # Usage: scripts/check-lint.sh COMMAND..., where COMMAND runs golangci-lint.
 set -eu
 
+# git's repository variables, which a hook in a linked worktree gets,
+# would point the proof's git at the caller's repository.
+# shellcheck disable=SC2046 # git prints one variable name per line.
+unset $(git rev-parse --local-env-vars)
+
 if [ $# -eq 0 ]; then
 	echo "usage: $0 golangci-lint-command..." >&2
 	exit 2
@@ -44,13 +49,14 @@ mkdir "$work/fixtures/internal/bidichk"
 
 # The copy is a git repository whose last commit changes nothing, so a
 # setting that limits golangci-lint to new code, such as issues.new or
-# new-from-rev, finds nothing and fails the proof. git runs without the
-# user's config, so none of their signing, hooks or identity applies.
+# new-from-rev, finds nothing and fails the proof. Its git acts only on
+# the copy: without the caller's repository variables, global or system
+# config, and with no hooks, not even a template's.
 fixturegit() {
 	GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
 		GIT_AUTHOR_NAME=lint-proof GIT_AUTHOR_EMAIL=lint-proof@example.invalid \
 		GIT_COMMITTER_NAME=lint-proof GIT_COMMITTER_EMAIL=lint-proof@example.invalid \
-		git -C "$work/fixtures" "$@"
+		git -c core.hooksPath=/dev/null -C "$work/fixtures" "$@"
 }
 fixturegit init -q -b main
 fixturegit add -A
