@@ -9,8 +9,8 @@
 # "want:" comments, each naming a linter, or a linter and its check, such
 # as staticcheck:ST1000, on the line where the finding is expected. A
 # finding without a want, a want without a finding, and an enabled linter
-# without a want all fail. golangci-lint runs as make lint runs it, so a
-# setting that would let make lint pass on findings fails the proof too.
+# without a want all fail. So does a setting in the config that would let
+# make lint pass on findings, though not a flag in make lint's recipe.
 #
 # bidichk's fixture is written into the copy at run time, so that the
 # repository holds no bidirectional character (SEC-16).
