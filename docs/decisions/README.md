@@ -2,7 +2,15 @@
 
 Architecture decision records (ADRs), one per decision, in the shape of [MADR](https://adr.github.io/madr/). Each file is named `NNNN-title.md`, numbered in the order decisions were made. Start a new one from the [template](template.md).
 
-A decision is proposed and discussed as an RFC issue first. Only an accepted one is committed here. An ADR is never rewritten afterwards: a new decision supersedes it, and the old one says so in its `status`.
+A decision is proposed and discussed as an RFC issue first. Only an accepted one is committed here. An accepted ADR's text is never rewritten. A dated note under its final **Notes** heading may correct a fact or clarify how the decision applies, as long as it doesn't change what was decided. Each note starts with the date it was added and a link to its issue:
+
+```markdown
+## Notes
+
+- **YYYY-MM-DD, [#NN](https://github.com/RemkoMolier/certsync/issues/NN):** The corrected fact, or how the decision applies.
+```
+
+A change to what was decided still needs an RFC, and a new ADR that supersedes the old one; the old one says so in its `status`.
 
 An ADR or standard settled with the maintainer in the initial design, before this repository and its RFC issues existed, says so in its `decided-in`, or names the RFC of the first backlog it came from; later ones name their RFC issue.
 
