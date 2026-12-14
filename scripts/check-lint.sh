@@ -9,7 +9,8 @@
 # "want:" comments, each naming a linter, or a linter and its check, such
 # as staticcheck:ST1000, on the line where the finding is expected. A
 # finding without a want, a want without a finding, and an enabled linter
-# without a want all fail.
+# without a want all fail. golangci-lint runs as make lint runs it, so a
+# setting that would let make lint pass on findings fails the proof too.
 #
 # bidichk's fixture is written into the copy at run time, so that the
 # repository holds no bidirectional character (SEC-16).
@@ -41,13 +42,35 @@ mkdir "$work/fixtures/internal/bidichk"
 	printf '%s\n' 'func Name() string { return "name" }'
 } >"$work/fixtures/internal/bidichk/bidichk.go"
 
+# The copy is a git repository whose last commit changes nothing, so a
+# setting that limits golangci-lint to new code, such as issues.new or
+# new-from-rev, finds nothing and fails the proof. git runs without the
+# user's config, so none of their signing, hooks or identity applies.
+fixturegit() {
+	GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+		GIT_AUTHOR_NAME=lint-proof GIT_AUTHOR_EMAIL=lint-proof@example.invalid \
+		GIT_COMMITTER_NAME=lint-proof GIT_COMMITTER_EMAIL=lint-proof@example.invalid \
+		git -C "$work/fixtures" "$@"
+}
+fixturegit init -q -b main
+fixturegit add -A
+fixturegit commit -q -m "the fixtures"
+fixturegit commit -q --allow-empty -m "nothing new"
+
 cd "$work/fixtures"
 
 # Findings, as "file:line linter", or "file:line linter:CHECK" where the
-# message starts with the check, as staticcheck's and gosec's do. Every
-# finding on a line is reported, so a wanted one can't hide another.
-"$@" run --config "$config" --issues-exit-code=0 --show-stats=false --uniq-by-line=false \
-	--output.tab.path=stdout --output.tab.colors=false ./... >"$work/found.txt"
+# message starts with the check, as staticcheck's and gosec's do. The run
+# takes every setting from the config, as make lint does: sameline's
+# fixture fails if issues.uniq-by-line lets a wanted finding hide another,
+# and the run must exit with status 1, as make lint needs to fail.
+run_status=0
+"$@" run --config "$config" --show-stats=false \
+	--output.tab.path=stdout --output.tab.colors=false ./... >"$work/found.txt" || run_status=$?
+if [ "$run_status" -gt 1 ]; then
+	echo "golangci-lint run exited with status $run_status: it failed, or a setting changed the status it gives on findings."
+	exit 1
+fi
 awk '{
 	split($1, pos, ":")
 	label = $2
@@ -76,6 +99,11 @@ extra=$(comm -13 "$work/want" "$work/got")
 if [ -n "$extra" ]; then
 	echo "Reported where no fixture wants it:"
 	echo "$extra"
+	status=1
+fi
+
+if [ "$run_status" -ne 1 ]; then
+	echo "golangci-lint run exited $run_status, not 1, though the fixtures hold findings, so make lint would pass on them."
 	status=1
 fi
 
