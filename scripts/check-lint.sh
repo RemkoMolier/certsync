@@ -36,6 +36,10 @@ export GOTOOLCHAIN
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+# dash doesn't run the EXIT trap when a signal ends it, so exit instead.
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 mkdir "$work/fixtures"
 cp -R "$root/scripts/testdata/lint/." "$work/fixtures/"
 

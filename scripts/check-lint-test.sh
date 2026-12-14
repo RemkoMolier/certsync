@@ -30,6 +30,10 @@ fi
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+# dash doesn't run the EXIT trap when a signal ends it, so exit instead.
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # The wrapper splits REAL_LINT and RUN_FAULT into words on purpose: they
 # hold a command and its arguments, such as "go run module@version".
