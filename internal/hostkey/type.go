@@ -29,14 +29,14 @@ const (
 // P-384, as Let's Encrypt recommends.
 const Default = ECDSAP384
 
-// types lists every allowed type, the default first.
-var types = []Type{ECDSAP384, ECDSAP256, RSA3072, RSA4096}
+// types returns every allowed type, the default first.
+func types() []Type { return []Type{ECDSAP384, ECDSAP256, RSA3072, RSA4096} }
 
 // ParseType returns the type named s, or an error listing the allowed
 // types.
 func ParseType(s string) (Type, error) {
 	t := Type(s)
-	if !slices.Contains(types, t) {
+	if !slices.Contains(types(), t) {
 		return "", unknownType(s)
 	}
 	return t, nil
@@ -47,8 +47,9 @@ func unknownType(s string) error {
 }
 
 func allowed() string {
-	names := make([]string, len(types))
-	for i, t := range types {
+	ts := types()
+	names := make([]string, len(ts))
+	for i, t := range ts {
 		names[i] = string(t)
 	}
 	return "allowed: " + strings.Join(names, ", ")

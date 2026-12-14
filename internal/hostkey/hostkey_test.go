@@ -111,7 +111,7 @@ func TestEnsureRefusesUnknownType(t *testing.T) {
 			t.Errorf("Ensure(%q) made a key, want an error", typ)
 			continue
 		}
-		for _, allowed := range allowedTypes {
+		for _, allowed := range allowedTypes() {
 			if !strings.Contains(err.Error(), allowed) {
 				t.Errorf("Ensure(%q) error %q doesn't list %s", typ, err, allowed)
 			}
