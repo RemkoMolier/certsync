@@ -37,3 +37,7 @@ Chosen: option 1, because it meets the drivers best.
 ## More information
 
 Links to the issue, related ADRs, standards and outside sources.
+
+## Notes
+
+Empty when the ADR is accepted. Later, dated notes that correct a fact or clarify how the decision applies, each naming its issue, in the form the [README](README.md) shows. A change to what was decided needs an RFC and a new ADR instead.
