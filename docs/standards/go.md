@@ -17,7 +17,7 @@ How certsync's Go is written where idiomatic Go leaves more than one good answer
 - **GO-1.** Where they conflict, certsync's other standards, which set what its code does and how it stays secure, such as SEC, STS and RN, MUST take precedence over this one, and this one over the guides GO-2 links.
 - **GO-2.** Where this standard says nothing, code SHOULD follow [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments) and [Google's Go style guide](https://google.github.io/styleguide/go/). [Effective Go](https://go.dev/doc/effective_go) is background only, since it predates modules and generics.
 - **GO-3.** An exception to a GO rule MUST be approved by the maintainer, and recorded where it applies: in a comment that names the rule and the reason, and in the pull request.
-- **GO-4.** A lint finding MUST be fixed, or suppressed by a `//nolint:LINTER // reason` comment that names the linter and the reason, on the narrowest scope that works: a line rather than a file. Suppressing a finding that breaks a MUST rule is an exception under GO-3; one that breaks only a SHOULD rule, or that the rule allows, such as an immutable table under GO-7, needs only the linter and the reason. staticcheck's own `//lint:ignore` has no effect under golangci-lint.
+- **GO-4.** A lint finding MUST be fixed, or suppressed by a `//nolint:LINTER // reason` comment that names the linter and the reason, on the narrowest scope that works: a line rather than a file. Where the linter bundles checks, as staticcheck, gosec and revive do, the reason MUST start with the check's ID, such as `//nolint:staticcheck // SA4017: ...`. Suppressing a finding that breaks a MUST rule is an exception under GO-3; one that breaks only a SHOULD rule, or that the rule allows, such as an immutable table under GO-7, needs only the comment. staticcheck's own `//lint:ignore` has no effect under golangci-lint.
 
 ### Layout and dependencies
 
@@ -196,7 +196,7 @@ Here `updater` needs hooks of its own, and GO-20's tests catch it if it has none
 
 ## Checks
 
-`make check` runs `go vet`, golangci-lint, govulncheck, and the tests twice: with the race detector, and without cgo. The [`Makefile`](../../Makefile) marks `go vet`'s checks, govulncheck and the test runs with the GO rules they check, and [`.golangci.yml`](../../.golangci.yml) marks each linter with the GO or SEC rule it checks. [`scripts/check-lint.sh`](../../scripts/check-lint.sh), which `make check` also runs, proves on fixtures that each linter catches a breach of its rule and accepts code that follows it. Where a check covers only part of a rule, the reviewer judges the rest.
+`make check` runs `go vet`, golangci-lint, govulncheck, and the tests twice: with the race detector, and without cgo. The [`Makefile`](../../Makefile) marks `go vet`'s checks, govulncheck and the test runs with the GO rules they check, and [`.golangci.yml`](../../.golangci.yml) marks each linter with the GO or SEC rule it checks. [`scripts/check-lint.sh`](../../scripts/check-lint.sh), which `make check` also runs, proves on fixtures that each linter catches a breach of its rule and accepts code that follows it. Where a check covers only part of a rule, the reviewer judges the rest. No linter sees inside a suppression's reason, so the reviewer checks that it starts with the check's ID where GO-4 asks for one.
 
 These rules have no linter or vet check, so the tests or the review named here check them ([DOD-17](definition-of-done.md#rules)):
 
