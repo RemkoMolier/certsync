@@ -21,3 +21,8 @@ func NewRunner(log *slog.Logger) *Runner { return &Runner{log: log} }
 func (r *Runner) Installed(name string) {
 	r.log.Info("installed", "certificate", name)
 }
+
+// Global logs through a package-level logger, which GO-16 forbids too.
+func Global() { logger.Info("installed") } // want: sloglint
+
+var logger = slog.New(slog.DiscardHandler) // want: gochecknoglobals
