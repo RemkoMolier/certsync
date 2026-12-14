@@ -12,7 +12,6 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/RemkoMolier/certsync/internal/hostkey"
 )
@@ -137,18 +136,11 @@ func TestEnsureRefusesOtherThanRegularFile(t *testing.T) {
 			if err := create(path); err != nil {
 				t.Fatal(err)
 			}
-			done := make(chan error, 1)
-			go func() {
-				_, err := hostkey.Ensure(path, hostkey.ECDSAP256, "", "")
-				done <- err
-			}()
-			select {
-			case err := <-done:
-				if err == nil || !strings.Contains(err.Error(), "not a regular file") {
-					t.Errorf("Ensure error = %v, want one saying the path is not a regular file", err)
-				}
-			case <-time.After(10 * time.Second):
-				t.Fatal("Ensure hadn't returned after 10 seconds")
+			// Were the FIFO opened to block, this would wait for a writer
+			// until go test's -timeout ended the run.
+			_, err := hostkey.Ensure(path, hostkey.ECDSAP256, "", "")
+			if err == nil || !strings.Contains(err.Error(), "not a regular file") {
+				t.Errorf("Ensure error = %v, want one saying the path is not a regular file", err)
 			}
 		})
 	}
