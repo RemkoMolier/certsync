@@ -42,6 +42,7 @@ type Secret struct{ value string }
 func (s Secret) Format(f fmt.State, _ rune) {
 	io.WriteString(f, "[redacted]")
 	fmt.Fprint(f, "")
+	fmt.Fprintf(f, "")
 	f.Write(nil)
 }
 

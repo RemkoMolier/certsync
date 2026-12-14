@@ -47,7 +47,8 @@ linters:
             - pkg: flag
               desc: only cmd/certsync reads flags (GO-5)
         test-libraries:
-          # The common third-party assertion and test libraries.
+          # The common third-party assertion and test libraries. The proof
+          # imports testify and is; the other entries are the same rule.
           files: ["$test"]
           deny:
             - pkg: github.com/stretchr/testify

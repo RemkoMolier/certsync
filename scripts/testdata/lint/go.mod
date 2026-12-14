@@ -7,6 +7,12 @@ module lintproof
 
 go 1.27
 
-require github.com/stretchr/testify v0.0.0
+require (
+	github.com/matryer/is v0.0.0
+	github.com/stretchr/testify v0.0.0
+)
 
-replace github.com/stretchr/testify => ./fake/testify
+replace (
+	github.com/matryer/is => ./fake/is
+	github.com/stretchr/testify => ./fake/testify
+)

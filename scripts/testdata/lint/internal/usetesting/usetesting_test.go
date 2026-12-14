@@ -19,3 +19,15 @@ func TestTemp(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestTempFile(t *testing.T) {
+	f, err := os.CreateTemp("", "fixture") // want: usetesting
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Remove(f.Name()) })
+	_ = f.Close()
+	if filepath.Dir(f.Name()) == os.TempDir() { // want: usetesting
+		t.Log("in the system's temporary folder")
+	}
+}
