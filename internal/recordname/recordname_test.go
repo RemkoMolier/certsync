@@ -59,7 +59,7 @@ func refusal(kind string) error {
 	return nil
 }
 
-func loadVectors(t *testing.T) vectors {
+func loadVectors(t testing.TB) vectors {
 	t.Helper()
 	data, err := os.ReadFile(vectorDir + "vectors.json")
 	if err != nil {
@@ -167,7 +167,7 @@ func TestNamesVectors(t *testing.T) {
 	}
 }
 
-func readCSR(t *testing.T, c vector) *x509.CertificateRequest {
+func readCSR(t testing.TB, c vector) *x509.CertificateRequest {
 	t.Helper()
 	data, err := os.ReadFile(vectorDir + c.Case + ".csr")
 	if err != nil {
