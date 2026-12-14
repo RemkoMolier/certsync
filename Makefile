@@ -12,13 +12,21 @@ LINKCHECK    := markdown-link-check@3.15.0
 # Licences a dependency may have (docs/standards/security-review.md, SEC-13).
 ALLOWED_LICENSES := MIT,BSD-2-Clause,BSD-3-Clause,ISC,Apache-2.0,MPL-2.0
 
-.PHONY: check fmt vet staticcheck vulncheck test licenses markdown links diagrams
+.PHONY: check fmt vet staticcheck vulncheck test licenses markdown links diagrams worktrees
 
 ## check: everything CI checks; run it before asking for review
-check: fmt vet staticcheck vulncheck test licenses markdown links diagrams
+check: fmt vet staticcheck vulncheck test licenses markdown links diagrams worktrees
 
+# The Go files git tracks or would add, so other worktrees in .worktrees/ are
+# left out. The :(glob) pattern matches at every depth even with
+# GIT_GLOB_PATHSPECS set, and GIT_LITERAL_PATHSPECS=0 keeps it a pattern.
+GO_FILES := GIT_LITERAL_PATHSPECS=0 git ls-files -z --cached --others --exclude-standard -- ':(glob)**/*.go'
+
+# Listing the files once on their own first makes fmt fail when git can't
+# list them, which the pipe would hide. It needs an xargs with -0 and -r, as
+# GNU xargs has, and -- keeps gofmt from reading a name such as -x.go as a flag.
 fmt:
-	@out="$$(gofmt -l .)" || exit 1; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
+	@$(GO_FILES) >/dev/null || exit 1; out="$$($(GO_FILES) | xargs -0 -r gofmt -l --)" || exit 1; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
 
 # go vet's default checks, among them printf for a misused %w (GO-11),
 # errorsas (GO-12), waitgroup (GO-24), copylocks (GO-25) and lostcancel
@@ -47,10 +55,13 @@ licenses:
 	go run $(GO_LICENSES) check ./... --allowed_licenses=$(ALLOWED_LICENSES)
 
 markdown:
-	npx --yes $(MARKDOWNLINT)
+	npx --yes --prefer-offline $(MARKDOWNLINT)
 
 links:
 	git ls-files '*.md' | xargs npx --yes $(LINKCHECK) --quiet --config .markdown-link-check.json
 
 diagrams:
 	scripts/check-diagrams.sh
+
+worktrees:
+	scripts/test-worktrees.sh
