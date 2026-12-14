@@ -7,5 +7,8 @@
     "MD041": false
   },
   "globs": ["**/*.md"],
-  "ignores": ["node_modules/**"]
+  // Skip what .gitignore files list, such as node_modules/ and other
+  // branches' worktrees in .worktrees/. Tracked files they match are
+  // skipped too.
+  "gitignore": true
 }
