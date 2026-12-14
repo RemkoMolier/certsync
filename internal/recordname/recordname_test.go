@@ -39,15 +39,24 @@ type vector struct {
 	KeyHash   string
 	Challenge []string // for each of Names
 	Index     []string // for each of Names
-	Refuse    string   // a key of refusals, or empty to accept
+	Refuse    string   // a kind of refusal, or empty to accept
 	Offending string   // what the refusal's error must name
 }
 
-var refusals = map[string]error{
-	"not-dns-name": ErrNotDNSName,
-	"no-dns-name":  ErrNoDNSName,
-	"common-name":  ErrCommonName,
-	"invalid-name": ErrInvalidName,
+// refusal is the error a vector's kind of refusal wraps, or nil for a
+// kind it doesn't know.
+func refusal(kind string) error {
+	switch kind {
+	case "not-dns-name":
+		return ErrNotDNSName
+	case "no-dns-name":
+		return ErrNoDNSName
+	case "common-name":
+		return ErrCommonName
+	case "invalid-name":
+		return ErrInvalidName
+	}
+	return nil
 }
 
 func loadVectors(t *testing.T) vectors {
@@ -67,8 +76,8 @@ func loadVectors(t *testing.T) vectors {
 // names offending.
 func checkRefusal(t *testing.T, err error, kind, offending string) {
 	t.Helper()
-	want, ok := refusals[kind]
-	if !ok {
+	want := refusal(kind)
+	if want == nil {
 		t.Fatalf("unknown kind of refusal %q", kind)
 	}
 	if !errors.Is(err, want) {

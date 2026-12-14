@@ -117,12 +117,6 @@ func lowerASCII(s string) string {
 	return string(b)
 }
 
-var (
-	oidSubjectAltName   = asn1.ObjectIdentifier{2, 5, 29, 17}
-	oidCommonName       = asn1.ObjectIdentifier{2, 5, 4, 3}
-	oidExtensionRequest = asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 14}
-)
-
 // CSRNames returns the names a parsed CSR asks for, as RN-1 to RN-3
 // say: its subject alternative names, which must all be DNS names,
 // checked and normalised by Names. Every subject common name must be
@@ -139,9 +133,10 @@ func CSRNames(csr *x509.CertificateRequest) ([]string, error) {
 	if err := checkAttributes(csr.RawTBSCertificateRequest); err != nil {
 		return nil, err
 	}
+	subjectAltName := asn1.ObjectIdentifier{2, 5, 29, 17}
 	var dnsNames []string
 	for _, ext := range csr.Extensions {
-		if !ext.Id.Equal(oidSubjectAltName) {
+		if !ext.Id.Equal(subjectAltName) {
 			continue
 		}
 		var sans []asn1.RawValue
@@ -159,8 +154,9 @@ func CSRNames(csr *x509.CertificateRequest) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	commonName := asn1.ObjectIdentifier{2, 5, 4, 3}
 	for _, atv := range csr.Subject.Names {
-		if !atv.Type.Equal(oidCommonName) {
+		if !atv.Type.Equal(commonName) {
 			continue
 		}
 		cn, ok := atv.Value.(string)
@@ -185,6 +181,7 @@ func checkAttributes(tbs []byte) error {
 	if _, err := asn1.Unmarshal(tbs, &req); err != nil {
 		return fmt.Errorf("%w: %v", ErrMalformed, err)
 	}
+	extensionRequest := asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 14}
 	requests := 0
 	for _, raw := range req.Attributes {
 		var attr struct {
@@ -194,7 +191,7 @@ func checkAttributes(tbs []byte) error {
 		if rest, err := asn1.Unmarshal(raw.FullBytes, &attr); err != nil || len(rest) > 0 {
 			return fmt.Errorf("%w: an attribute doesn't parse", ErrMalformed)
 		}
-		if !attr.Type.Equal(oidExtensionRequest) {
+		if !attr.Type.Equal(extensionRequest) {
 			continue
 		}
 		requests++
@@ -208,17 +205,16 @@ func checkAttributes(tbs []byte) error {
 	return nil
 }
 
-// sanTypes are the types of GeneralName in RFC 5280, by their tag.
-var sanTypes = []string{"otherName", "rfc822Name", "dNSName", "x400Address",
-	"directoryName", "ediPartyName", "uniformResourceIdentifier", "iPAddress", "registeredID"}
-
 // describe names a subject alternative name that isn't a dNSName, with
 // its value where that is text or an IP address.
 func describe(san asn1.RawValue) string {
-	if san.Class != asn1.ClassContextSpecific || san.Tag >= len(sanTypes) {
+	// The types of GeneralName in RFC 5280, by their tag.
+	types := [...]string{"otherName", "rfc822Name", "dNSName", "x400Address",
+		"directoryName", "ediPartyName", "uniformResourceIdentifier", "iPAddress", "registeredID"}
+	if san.Class != asn1.ClassContextSpecific || san.Tag >= len(types) {
 		return fmt.Sprintf("of unknown type (class %d, tag %d)", san.Class, san.Tag)
 	}
-	name := sanTypes[san.Tag]
+	name := types[san.Tag]
 	switch {
 	case san.Tag == 2: // a primitive one is a DNS name
 		return "constructed " + name
