@@ -366,11 +366,13 @@ func TestHashRefuses(t *testing.T) {
 		t.Errorf("Hash of no names: error = %v, want %v", err, ErrNoDNSName)
 	}
 	// A private key isn't a public key MarshalPKIXPublicKey can encode.
-	if got, err := Hash(key, []string{"example.org"}); err == nil {
-		t.Errorf("Hash of a private key = %q, want an error", got)
+	// The error says which hash failed (GO-10), and keeps x509's error
+	// out of the contract (GO-11).
+	if got, err := Hash(key, []string{"example.org"}); err == nil || !strings.Contains(err.Error(), "work out the HASH:") || errors.Unwrap(err) != nil {
+		t.Errorf("Hash of a private key = %q, %v, want an error that names the HASH and wraps nothing", got, err)
 	}
-	if got, err := KeyHash(key); err == nil {
-		t.Errorf("KeyHash of a private key = %q, want an error", got)
+	if got, err := KeyHash(key); err == nil || !strings.Contains(err.Error(), "work out the KEYHASH:") || errors.Unwrap(err) != nil {
+		t.Errorf("KeyHash of a private key = %q, %v, want an error that names the KEYHASH and wraps nothing", got, err)
 	}
 }
 
