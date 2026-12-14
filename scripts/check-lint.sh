@@ -4,13 +4,13 @@
 #
 # Proves that each linter .golangci.yml enables still catches what it
 # should, and accepts code that follows its rule (docs/standards/go.md,
-# Checks). It lints a copy of the fixtures in scripts/testdata/lint with
-# the repository's config, and compares the findings with the fixtures'
-# "want:" comments, each naming a linter, or a linter and its check, such
-# as staticcheck:ST1000, on the line where the finding is expected. A
-# finding without a want, a want without a finding, and an enabled linter
-# without a want all fail. So does a setting in the config that would let
-# make lint pass on findings, though not a flag in make lint's recipe.
+# Checks). It lints a copy of the fixtures in scripts/testdata/lint with the
+# repository's config, and compares the findings with the fixtures' "want:"
+# comments, each naming a linter, or a linter and its check, such as
+# staticcheck:ST1000, on the line where the finding is expected. A finding
+# without a want, a want without a finding, and an enabled linter without a
+# want all fail. So does a config setting that makes golangci-lint exit 0 on
+# findings or report only new code, but not a flag in make lint's recipe.
 #
 # bidichk's fixture is written into the copy at run time, so that the
 # repository holds no bidirectional character (SEC-16).
