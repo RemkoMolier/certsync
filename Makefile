@@ -40,9 +40,11 @@ lint:
 	go run $(GOLANGCI_LINT) config verify
 	go run $(GOLANGCI_LINT) run ./...
 
-# Proves on fixtures that each linter in .golangci.yml catches what it should.
+# Proves on fixtures that each linter in .golangci.yml catches what it
+# should, then tests that the proof fails when it can't list the linters.
 lint-proof:
 	scripts/check-lint.sh go run $(GOLANGCI_LINT)
+	scripts/check-lint-test.sh go run $(GOLANGCI_LINT)
 
 # Known vulnerabilities in dependencies (DEP-2) and, through go.mod's
 # toolchain line, in the standard library (GO-48).
