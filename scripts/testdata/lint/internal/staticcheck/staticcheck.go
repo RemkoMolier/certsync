@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package staticcheck is a fixture for staticcheck: the six style checks
-// certsync adds, a sample of the default checks, and the checks it
-// leaves off.
+// certsync adds, the default checks the GO rules rely on (rules.go), a
+// sample of the other default checks, and the checks it leaves off.
 package staticcheck
 
 import (
