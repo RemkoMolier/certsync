@@ -11,10 +11,16 @@
 # - "golangci-lint run" gets a flag that stands for such a setting in
 #   .golangci.yml: run.issues-exit-code 0, issues.new, new-from-rev or
 #   new-from-merge-base.
+# It also runs the proof as a hook in a linked worktree would, with git's
+# variables pointing at another repository, which must stay untouched.
 #
 # Usage: scripts/check-lint-test.sh COMMAND..., where COMMAND runs
 # golangci-lint.
 set -eu
+
+# The victim set-up below must not act on the caller's repository either.
+# shellcheck disable=SC2046 # git prints one variable name per line.
+unset $(git rev-parse --local-env-vars)
 
 if [ $# -eq 0 ]; then
 	echo "usage: $0 golangci-lint-command..." >&2
@@ -82,7 +88,52 @@ for RUN_FAULT in --new --new-from-rev=HEAD --new-from-merge-base=main; do
 done
 RUN_FAULT=
 
+# A victim repository stands for the caller's. git's variables point at
+# it, its config at a hook, and git's templates at another hook; each hook
+# leaves a mark if it runs.
+victim=$work/victim
+mkdir -p "$victim" "$work/hooks" "$work/template/hooks"
+for hook in "$work/hooks/pre-commit" "$work/template/hooks/pre-commit"; do
+	printf '#!/bin/sh\ntouch "%s.ran"\n' "$hook" >"$hook"
+	chmod +x "$hook"
+done
+victimgit() {
+	GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+		GIT_AUTHOR_NAME=victim GIT_AUTHOR_EMAIL=victim@example.invalid \
+		GIT_COMMITTER_NAME=victim GIT_COMMITTER_EMAIL=victim@example.invalid \
+		git -c core.hooksPath=/dev/null -C "$victim" "$@"
+}
+victimstate() {
+	victimgit rev-parse HEAD
+	cksum <"$victim/.git/index"
+	victimgit status --porcelain
+}
+victimgit init -q
+echo victim >"$victim/file"
+victimgit add file
+victimgit commit -q -m victim
+before=$(victimstate)
+
+cases=$((cases + 1))
+if ! GIT_DIR=$victim/.git GIT_INDEX_FILE=$victim/.git/index \
+	GIT_CONFIG_PARAMETERS="'core.hookspath'='$work/hooks'" GIT_TEMPLATE_DIR=$work/template \
+	"$root/scripts/check-lint.sh" "$work/golangci-lint" >"$work/out" 2>&1; then
+	echo "The proof failed with git's variables pointing at another repository:"
+	cat "$work/out"
+	status=1
+fi
+if [ "$(victimstate)" != "$before" ]; then
+	echo "The proof changed the repository git's variables point at."
+	status=1
+fi
+for mark in "$work/hooks/pre-commit.ran" "$work/template/hooks/pre-commit.ran"; do
+	if [ -e "$mark" ]; then
+		echo "The proof ran a hook it was given: ${mark%.ran}."
+		status=1
+	fi
+done
+
 if [ "$status" -eq 0 ]; then
-	echo "lint proof self-test: the proof fails in each of its $cases faults"
+	echo "lint proof self-test: the proof fails in each of its $((cases - 1)) faults, and leaves another repository alone"
 fi
 exit "$status"
