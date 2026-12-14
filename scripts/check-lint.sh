@@ -79,8 +79,17 @@ if [ -n "$extra" ]; then
 	status=1
 fi
 
-# Every enabled linter needs a fixture.
-"$@" linters --config "$config" | sed -n '/^Enabled/,/^$/s/^\([a-z0-9]*\):.*/\1/p' | sort -u >"$work/enabled"
+# Every enabled linter needs a fixture. The list comes from golangci-lint
+# itself; if it can't give one, the proof fails rather than check nothing.
+if ! "$@" linters --config "$config" >"$work/linters.txt"; then
+	echo "Can't list the enabled linters: golangci-lint linters failed."
+	exit 1
+fi
+sed -n '/^Enabled/,/^$/s/^\([a-z0-9]*\):.*/\1/p' "$work/linters.txt" | sort -u >"$work/enabled"
+if [ ! -s "$work/enabled" ]; then
+	echo "Can't list the enabled linters: golangci-lint linters listed none."
+	exit 1
+fi
 cut -d' ' -f2 "$work/want" | cut -d: -f1 | sort -u >"$work/proven"
 unproven=$(comm -23 "$work/enabled" "$work/proven")
 if [ -n "$unproven" ]; then
