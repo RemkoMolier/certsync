@@ -59,7 +59,7 @@ Each finding is answered on its thread with the fix, naming the commit by its ti
 make check
 ```
 
-It runs gofmt, go vet, staticcheck, govulncheck, the tests, a licence check on every dependency, a Markdown lint, a link check, a check that every copy of a diagram matches its source, and a test that gofmt and the Markdown lint leave out the worktrees in `.worktrees/`. You need Go 1.27 or later and Node.js; the tools themselves are fetched at pinned versions.
+It runs gofmt, go vet, staticcheck, govulncheck, the tests, a licence check on every dependency, a Markdown lint, a link check, a check that every copy of a diagram matches its source, and a test that gofmt and the Markdown lint leave out the worktrees in `.worktrees/`. The tests run twice: with the race detector, and as certsync ships, without cgo. You need Go 1.27 or later, a C compiler such as gcc for the race detector, and Node.js; the tools themselves are fetched at pinned versions.
 
 ## Branch protection
 

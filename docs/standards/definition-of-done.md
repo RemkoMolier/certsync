@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: ["**/*"]
-decided-in: the initial design, before the RFC process (see the README)
+decided-in: the initial design, before the RFC process (see the README); DOD-17 from https://github.com/RemkoMolier/certsync/issues/56
 ---
 
 # Definition of done
@@ -22,6 +22,7 @@ What every task must meet before it is done, on top of its own acceptance criter
 - **DOD-8.** The change SHOULD be about 100 changed lines, and MUST be split or agreed with a maintainer first when it nears 1,000.
 - **DOD-9.** The pull request MUST say which criteria or rules it could not verify, or that it verified all of them.
 - **DOD-16.** Docs MUST describe what exists. Anything not there yet is written as planned, in the future tense, and no doc promises more than holds, such as a guarantee that holds on the authoritative DNS servers but not through caches.
+- **DOD-17.** Every normative rule MUST be enforced by an automated check where a reliable, proportionate one exists. Where none does, its standard MUST name the tests or the review that check it.
 
 ### Design principles
 
@@ -47,7 +48,7 @@ Use the comment syntax of the file's language. Markdown and config files are cov
 
 ## Rationale
 
-The same list for every task means nobody has to guess what "done" means, and reviewers know where to look. Tests first keep the acceptance criteria honest: a test that never failed proves nothing.
+The same list for every task means nobody has to guess what "done" means, and reviewers know where to look. Tests first keep the acceptance criteria honest: a test that never failed proves nothing. A rule a function checks holds without anyone having to remember it, and naming the check for the rest tells a reviewer where to look.
 
 ## Checks
 
@@ -58,5 +59,6 @@ The same list for every task means nobody has to guess what "done" means, and re
 ## References
 
 - [CONTRIBUTING.md](../../CONTRIBUTING.md), for how a change is made.
+- [RFC #56](https://github.com/RemkoMolier/certsync/issues/56), for DOD-17.
 - [Canon TDD](https://tidyfirst.substack.com/p/canon-tdd), for the test list and Red, Green, Refactor.
 - [Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html), for change size.

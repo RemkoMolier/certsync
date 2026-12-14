@@ -28,17 +28,28 @@ GO_FILES := GIT_LITERAL_PATHSPECS=0 git ls-files -z --cached --others --exclude-
 fmt:
 	@$(GO_FILES) >/dev/null || exit 1; out="$$($(GO_FILES) | xargs -0 -r gofmt -l --)" || exit 1; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
 
+# go vet's default checks, among them printf for a misused %w (GO-11),
+# errorsas (GO-12), waitgroup (GO-24), copylocks (GO-25) and lostcancel
+# (GO-27).
 vet:
 	go vet ./...
 
+# The checks staticcheck.conf names, each with its GO rule.
 staticcheck:
 	go run $(STATICCHECK) ./...
 
+# Known vulnerabilities in dependencies (DEP-2) and, through go.mod's
+# toolchain line, in the standard library (GO-48).
 vulncheck:
 	go run $(GOVULNCHECK) ./...
 
+# The tests run twice (GO-47). The race detector, which GO-24 and GO-25
+# rely on, needs cgo, but certsync ships as static binaries built without
+# cgo (REL-3), where parts of the standard library, such as os/user,
+# behave differently, so they run that way too.
 test:
-	go test ./...
+	go test -race -shuffle=on ./...
+	CGO_ENABLED=0 go test ./...
 
 licenses:
 	go run $(GO_LICENSES) check ./... --allowed_licenses=$(ALLOWED_LICENSES)
