@@ -154,7 +154,7 @@ func checkFolder(dir string, uid int) error {
 	}
 	acl, err := hasAccessACL(d)
 	if err != nil {
-		return fmt.Errorf("check its folder for an access ACL: %w", err)
+		return fmt.Errorf("check its folder for an access ACL: %v", err)
 	}
 	mode, owner := fi.Mode().Perm(), int(st.Uid)
 	if (owner == 0 || owner == uid) && mode&0o022 == 0 && !acl {
