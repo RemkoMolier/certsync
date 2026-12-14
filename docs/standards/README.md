@@ -16,4 +16,4 @@ An ADR or standard settled with the maintainer in the initial design, before thi
 | [Dependencies](dependencies.md) | every library certsync uses, and `go.mod` |
 | [Releases](releases.md) | what every release ships, and where |
 | [Status and logs](status-and-logs.md) | the metrics file, the logs, the exit status and systemd's ready signal |
-| [Go code](go.md) | every Go file, and the Go release in `go.mod` |
+| [Go code](go.md) | Go files, `go.mod`, the Makefile and the lint config |
