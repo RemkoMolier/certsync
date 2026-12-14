@@ -55,14 +55,14 @@ mkdir "$work/fixtures/internal/bidichk"
 # setting that limits golangci-lint to new code, such as issues.new or
 # new-from-rev, finds nothing and fails the proof. Its git acts only on
 # the copy: without the caller's repository variables, global or system
-# config, and with no hooks, not even a template's.
+# config, or a template, so no hook or fsmonitor of theirs runs.
 fixturegit() {
 	GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
 		GIT_AUTHOR_NAME=lint-proof GIT_AUTHOR_EMAIL=lint-proof@example.invalid \
 		GIT_COMMITTER_NAME=lint-proof GIT_COMMITTER_EMAIL=lint-proof@example.invalid \
-		git -c core.hooksPath=/dev/null -C "$work/fixtures" "$@"
+		git -C "$work/fixtures" "$@"
 }
-fixturegit init -q -b main
+fixturegit init -q -b main --template=
 fixturegit add -A
 fixturegit commit -q -m "the fixtures"
 fixturegit commit -q --allow-empty -m "nothing new"
