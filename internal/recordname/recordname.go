@@ -256,22 +256,24 @@ func Hash(pub crypto.PublicKey, names []string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return hash(pub, []byte(strings.Join(names, "\n")))
+	return hash("HASH", pub, []byte(strings.Join(names, "\n")))
 }
 
 // KeyHash returns the KEYHASH of a public key, as RN-11 says: the first
 // 16 bytes of SHA-256 over its DER SubjectPublicKeyInfo, in lowercase
 // hexadecimal.
 func KeyHash(pub crypto.PublicKey) (string, error) {
-	return hash(pub, nil)
+	return hash("KEYHASH", pub, nil)
 }
 
 // hash is the first 16 bytes of SHA-256 over the key's DER
-// SubjectPublicKeyInfo and the suffix, in lowercase hexadecimal.
-func hash(pub crypto.PublicKey, suffix []byte) (string, error) {
+// SubjectPublicKeyInfo and the suffix, in lowercase hexadecimal. Its
+// error names the kind of hash it was working out, and formats x509's
+// error rather than wrapping it, since that isn't part of the contract.
+func hash(kind string, pub crypto.PublicKey, suffix []byte) (string, error) {
 	spki, err := x509.MarshalPKIXPublicKey(pub)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("work out the %s: encode the public key: %v", kind, err)
 	}
 	sum := sha256.Sum256(append(spki, suffix...))
 	return hex.EncodeToString(sum[:16]), nil
