@@ -20,7 +20,7 @@ A task is small enough when it covers one concern, fits in one change, can be re
 
 ## How an issue moves
 
-Labels hold each issue's kind, complexity, impact and state. Only a maintainer or the project's bot may set a `status/` label or `design/approved`; a maintainer may also have an agent set one, with a command that names the label and the issue. The [issue fields standard](docs/standards/issue-fields.md) has the full list and the allowed moves.
+Labels hold each issue's kind, complexity, impact and state. Only a maintainer or the project's bot may set a `status/` label or `design/approved`; the maintainer may also have an agent set one, with a command that names the label and the issue. The [issue fields standard](docs/standards/issue-fields.md) has the full list and the allowed moves.
 
 ```text
 new → triage → backlog → ready → in-progress → in-review → done
