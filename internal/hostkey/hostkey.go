@@ -211,7 +211,7 @@ func checkAccess(f *os.File, uid, gid int) error {
 	}
 	acl, err := hasAccessACL(f)
 	if err != nil {
-		return fmt.Errorf("check for an access ACL: %w", err)
+		return fmt.Errorf("check for an access ACL: %v", err)
 	}
 	mode, fileUID, fileGID := fi.Mode().Perm(), int(st.Uid), int(st.Gid)
 	var why string
