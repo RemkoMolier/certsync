@@ -110,7 +110,9 @@ linters:
           msg: certsync never listens or accepts connections (SEC-17)
 
     gosec:
-      # Only G402, TLS verification turned off (SEC-11). Its other rules
+      # Only G402. It reports TLS verification turned off (SEC-11), and
+      # also a MinVersion below TLS 1.2 and a weak cipher suite, which no
+      # rule asks for but certsync has no reason to set. Its other rules
       # overlap errcheck (G104) or forbidigo (G102, G112, G114), match no
       # GO or SEC rule (G404), report certsync's design, such as commands
       # and paths read from config (G204, G304) or public 0644 files
@@ -187,7 +189,10 @@ linters:
       - path: _test\.go$
         linters: [forbidigo]
         text: SEC-17
-      # forbidigo already reports these as SEC-17, which forbids them.
+      # Outside tests, forbidigo already reports these as SEC-17, which
+      # forbids them. In tests, this also lets a fake server listen on
+      # loopback without a context, as forbidigo's exclusion above lets
+      # it listen at all.
       - linters: [noctx]
         text: net\.Listen
 
