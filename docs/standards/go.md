@@ -196,7 +196,7 @@ Here `updater` needs hooks of its own, and GO-20's tests catch it if it has none
 
 ## Checks
 
-`make check` runs `go vet`, staticcheck, govulncheck and the tests, twice: with the race detector, and without cgo. The [`Makefile`](../../Makefile) marks `go vet`'s checks, govulncheck and the test runs with the GO rules they check, and [`staticcheck.conf`](../../staticcheck.conf) marks staticcheck's checks the same way, each with its reason. Where a check covers only part of a rule, the reviewer judges the rest.
+`make check` runs `go vet`, staticcheck, govulncheck, and the tests twice: with the race detector, and without cgo. The [`Makefile`](../../Makefile) marks `go vet`'s checks, govulncheck and the test runs with the GO rules they check, and [`staticcheck.conf`](../../staticcheck.conf) marks staticcheck's checks the same way, each with its reason. Where a check covers only part of a rule, the reviewer judges the rest.
 
 These rules have no linter or vet check, so the tests or the review named here check them ([DOD-17](definition-of-done.md#rules)):
 
