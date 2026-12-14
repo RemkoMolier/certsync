@@ -142,7 +142,10 @@ func userName(uid int) string {
 // whole key. It links that file into place rather than renaming it,
 // since a link fails where path exists, where a rename would replace a
 // key another process made at the same moment. The new file gets group
-// gid, unless that is -1, and mode mode.
+// gid, unless that is -1, and mode mode. A symbolic link at path counts
+// as a file there, so create fails rather than follow it. After a
+// failure, it removes the temporary file, and its error says so where
+// that fails too.
 func create(path string, t Type, gid int, mode fs.FileMode) (*Key, error) {
 	signer, err := generate(t)
 	if err != nil {
@@ -158,11 +161,8 @@ func create(path string, t Type, gid int, mode fs.FileMode) (*Key, error) {
 	if err != nil {
 		return nil, err
 	}
-	err = os.Link(tmp, path)
-	if rmErr := os.Remove(tmp); err == nil {
-		err = rmErr
-	}
-	if err != nil {
+	linkErr := os.Link(tmp, path)
+	if err := errors.Join(linkErr, os.Remove(tmp)); err != nil {
 		return nil, err
 	}
 	if err := syncDir(dir); err != nil {
@@ -174,7 +174,9 @@ func create(path string, t Type, gid int, mode fs.FileMode) (*Key, error) {
 // writeTemp writes data to a new temporary file in dir and returns its
 // name. The file gets group gid, unless that is -1, set on the open file.
 // Its mode is set explicitly, so the umask doesn't matter, and it has no
-// access ACL, which it would get from a default ACL on dir.
+// access ACL, which it would get from a default ACL on dir. After a
+// failure, it removes the file, and its error says so where that fails
+// too.
 func writeTemp(dir, pattern string, data []byte, gid int, mode fs.FileMode) (name string, err error) {
 	f, err := os.CreateTemp(dir, pattern)
 	if err != nil {
@@ -185,7 +187,7 @@ func writeTemp(dir, pattern string, data []byte, gid int, mode fs.FileMode) (nam
 			err = cerr
 		}
 		if err != nil {
-			os.Remove(f.Name())
+			err = errors.Join(err, os.Remove(f.Name()))
 		}
 	}()
 	err = onFile(f, func(path string) error { return syscall.Removexattr(path, aclAccess) })
