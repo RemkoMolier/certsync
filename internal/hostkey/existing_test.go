@@ -82,6 +82,7 @@ func TestEnsureRefusesBadKeyFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	const encrypted = "its key is encrypted, but certsync needs it unencrypted, protected by its file's owner and mode instead"
 	for _, tt := range []struct {
 		name string
 		key  crypto.Signer
@@ -92,6 +93,12 @@ func TestEnsureRefusesBadKeyFile(t *testing.T) {
 		{"garbage", nil, garbage, "no PEM block"},
 		{"other PEM block", nil, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: garbage}), "no PKCS #8, SEC 1 or PKCS #1 key"},
 		{"PEM that doesn't parse", nil, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: garbage}), "doesn't parse"},
+		// As openssl pkcs8 -topk8 -v2 aes-256-cbc writes it.
+		{"PKCS #8 encrypted", nil, pem.EncodeToMemory(&pem.Block{Type: "ENCRYPTED PRIVATE KEY", Bytes: garbage}), encrypted},
+		// As openssl ec -aes256 writes it, with the IV in DEK-Info.
+		{"OpenSSL encrypted", nil, pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Headers: map[string]string{
+			"Proc-Type": "4,ENCRYPTED", "DEK-Info": fmt.Sprintf("AES-256-CBC,%X", garbage[:16]),
+		}, Bytes: garbage}), encrypted},
 		{"ecdsa-p521", p521, pkcs8PEM(t, p521), "ecdsa-p521"},
 		{"ed25519", ed, pkcs8PEM(t, ed), "ed25519"},
 		{"rsa-2048", rsa2048, pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(rsa2048)}), "rsa-2048"},
