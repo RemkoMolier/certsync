@@ -20,7 +20,7 @@ A task is small enough when it covers one concern, fits in one change, can be re
 
 ## How an issue moves
 
-Labels hold each issue's kind, complexity, impact and state. Only a maintainer or the project's bot may set a `status/` label or `design/approved`. The [issue fields standard](docs/standards/issue-fields.md) has the full list and the allowed moves.
+Labels hold each issue's kind, complexity, impact and state. Only a maintainer or the project's bot may set a `status/` label or `design/approved`; the maintainer may also have an agent set one, with a command that names the label and the issue. The [issue fields standard](docs/standards/issue-fields.md) has the full list and the allowed moves.
 
 ```text
 new → triage → backlog → ready → in-progress → in-review → done
@@ -47,7 +47,7 @@ Only `status/ready` issues are picked up. Blocked is not a state: an issue with 
 7. **Run `make check`** until it passes. CI runs the same command.
 8. **Get it reviewed.** An agent first asks a fresh agent, one that hasn't seen the work, for an independent review, then Copilot. It fixes or answers every finding and asks again until nothing that blocks or should be fixed is left; then the maintainer reviews.
 
-A change merges once its review passes and the check is green, and only the maintainer merges it. For a change with low complexity and low impact, the maintainer may turn on auto-merge instead of waiting, once the last commit is pushed and once an admin allows auto-merge under Settings → General. GitHub turns auto-merge off only for a push from someone without write access, and agents push from the maintainer's account, so an agent never pushes while it is on, and never merges or turns it on.
+A change merges once its review passes and the check is green, and only the maintainer merges it, or has an agent merge it with a command that names the pull request ([AGENTS.md](AGENTS.md#rules-for-agents)). For a change with low complexity and low impact, the maintainer may turn on auto-merge instead of waiting, once the last commit is pushed and once an admin allows auto-merge under Settings → General. GitHub turns auto-merge off only for a push from someone without write access, and agents push from the maintainer's account, so an agent never pushes while it is on, and never merges or turns it on, unless the maintainer commands that action.
 
 Review comments use [Conventional Comments](https://conventionalcomments.org/): an `issue` blocks, and a `question` blocks until it is answered. Suggestions, nitpicks and notes don't block.
 
@@ -63,7 +63,7 @@ It runs gofmt, go vet, staticcheck, govulncheck, the tests, a licence check on e
 
 ## Branch protection
 
-Under its ruleset, `main` takes changes only through pull requests that pass `check` against the latest `main` and have every conversation resolved, and merge by squash or rebase. No approval is required while agents push from the maintainer's own account, since GitHub lets nobody approve their own pull request; merging is the maintainer's act instead. A squash merge must take the pull request's title and description as its commit message, so an agent's trailers at the end of the description reach `main` ([COM-11](docs/standards/commits.md#merging)); an admin sets that under Settings → General → Pull Requests. The rules live in [.github/rulesets/main.json](.github/rulesets/main.json). The file does nothing by itself: an admin imports it under Settings → Rules → Rulesets, and imports it again after every change to it.
+Under its ruleset, `main` takes changes only through pull requests that pass `check` against the latest `main` and have every conversation resolved, and merge by squash or rebase. No approval is required while agents push from the maintainer's own account, since GitHub lets nobody approve their own pull request; merging, or commanding an agent to merge, is the maintainer's act instead. A squash merge must take the pull request's title and description as its commit message, so an agent's trailers at the end of the description reach `main` ([COM-11](docs/standards/commits.md#merging)); an admin sets that under Settings → General → Pull Requests. The rules live in [.github/rulesets/main.json](.github/rulesets/main.json). The file does nothing by itself: an admin imports it under Settings → Rules → Rulesets, and imports it again after every change to it.
 
 ## Definition of done
 
