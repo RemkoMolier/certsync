@@ -1,6 +1,6 @@
 ---
 status: active
-applies-to: ["**/*.go", "go.mod", "staticcheck.conf"]
+applies-to: ["**/*.go", "go.mod", "Makefile", "staticcheck.conf"]
 decided-in: https://github.com/RemkoMolier/certsync/issues/56
 ---
 
