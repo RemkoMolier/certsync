@@ -93,14 +93,15 @@ done
 RUN_FAULT=
 
 # A victim repository stands for the caller's. git's variables point at
-# it, its config at a hook, and git's templates at another hook; each hook
-# leaves a mark if it runs.
+# it, its config at a hook, and git's template at another hook, also its
+# core.fsmonitor; each hook leaves a mark if it runs.
 victim=$work/victim
 mkdir -p "$victim" "$work/hooks" "$work/template/hooks"
 for hook in "$work/hooks/pre-commit" "$work/template/hooks/pre-commit"; do
 	printf '#!/bin/sh\ntouch "%s.ran"\n' "$hook" >"$hook"
 	chmod +x "$hook"
 done
+printf '[core]\n\tfsmonitor = %s\n' "$work/template/hooks/pre-commit" >"$work/template/config"
 victimgit() {
 	GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
 		GIT_AUTHOR_NAME=victim GIT_AUTHOR_EMAIL=victim@example.invalid \
