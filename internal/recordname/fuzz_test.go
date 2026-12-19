@@ -4,7 +4,9 @@
 package recordname
 
 import (
+	"bytes"
 	"crypto/x509"
+	"encoding/asn1"
 	"errors"
 	"fmt"
 	"regexp"
@@ -68,11 +70,17 @@ func FuzzNames(f *testing.F) {
 	})
 }
 
-// FuzzCSRNames checks that a CSR that CSRNames accepts shows Go's x509
-// package, which the issuer reads it with, the same names, so that no
-// subject alternative name hides from either, and that its common name
-// is among them. A refusal wraps one of the package's sentinels.
+// FuzzCSRNames checks what must hold of a CSR that CSRNames accepts. Go's
+// x509 package, which the issuer reads it with, finds no IP address,
+// email address or URI in it, and its subject alternative name
+// extension is exactly Go's dNSNames, written again as primitive
+// dNSName entries, so no other kind of name, constructed entry or
+// trailing byte is in it. Those names, normalised, are what CSRNames
+// returns, with the common name among them. A refusal wraps one of the
+// package's sentinels. What lies outside the extension, such as a second
+// extensionRequest value or attribute, is for TestCSRNamesHidden.
 func FuzzCSRNames(f *testing.F) {
+	subjectAltName := asn1.ObjectIdentifier{2, 5, 29, 17}
 	for _, c := range loadVectors(f).Cases {
 		f.Add(readCSR(f, c).Raw)
 	}
@@ -89,6 +97,22 @@ func FuzzCSRNames(f *testing.F) {
 				}
 			}
 			t.Fatalf("CSRNames error = %v, which wraps none of the sentinels", err)
+		}
+		if n := len(csr.IPAddresses) + len(csr.EmailAddresses) + len(csr.URIs); n > 0 {
+			t.Fatalf("CSRNames = %+q, but Go reads %d IP addresses, email addresses or URIs", got, n)
+		}
+		entries := make([]asn1.RawValue, len(csr.DNSNames))
+		for i, name := range csr.DNSNames {
+			entries[i] = asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: 2, Bytes: []byte(name)}
+		}
+		dnsNamesOnly, err := asn1.Marshal(entries)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, ext := range csr.Extensions {
+			if ext.Id.Equal(subjectAltName) && !bytes.Equal(ext.Value, dnsNamesOnly) {
+				t.Fatalf("CSRNames = %+q, but its subject alternative name extension holds more than Go's dNSNames %+q", got, csr.DNSNames)
+			}
 		}
 		want, err := Names(csr.DNSNames)
 		if err != nil || !slices.Equal(got, want) {
