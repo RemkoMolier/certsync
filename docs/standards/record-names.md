@@ -1,7 +1,7 @@
 ---
 status: active
 applies-to: ["internal/**", "cmd/**", "testdata/**", "contrib/dnscontrol/**"]
-decided-in: docs/decisions/0003-identify-each-csrs-certificate.md; RN-11 from https://github.com/RemkoMolier/certsync/issues/8; RN-12 to RN-15 from https://github.com/RemkoMolier/certsync/issues/14; RN-1's host names, RN-12's tie-break, and RN-13's chain walk and its repair from the issuance record, from the maintainer's review of https://github.com/RemkoMolier/certsync/pull/12
+decided-in: docs/decisions/0003-identify-each-csrs-certificate.md; RN-11 from https://github.com/RemkoMolier/certsync/issues/8; RN-12 to RN-15 from https://github.com/RemkoMolier/certsync/issues/14; RN-1's host names, RN-12's tie-break, and RN-13's chain walk and its repair from the issuance record, from the maintainer's review of https://github.com/RemkoMolier/certsync/pull/12; RN-1's bare `*` from the maintainer's decision on https://github.com/RemkoMolier/certsync/issues/51
 ---
 
 # Record names and the hash input
@@ -16,7 +16,7 @@ ZONE below is the issuer's zone, such as `_certsync.example.net`.
 
 ### Names
 
-- **RN-1.** A certificate's names MUST be the CSR's subject alternative names of type dNSName. A CSR with any other kind of subject alternative name, such as an IP address, email address or URI, or with a subject common name that is not among its DNS names, MUST be refused, as MUST one without any DNS name, or with a name that isn't a valid host name: labels of 1 to 63 letters, digits and hyphens, none starting or ending with a hyphen, apart from a `*` that is the whole first label.
+- **RN-1.** A certificate's names MUST be the CSR's subject alternative names of type dNSName. A CSR with any other kind of subject alternative name, such as an IP address, email address or URI, or with a subject common name that is not among its DNS names, MUST be refused, as MUST one without any DNS name, or with a name that isn't a valid host name: labels of 1 to 63 letters, digits and hyphens, none starting or ending with a hyphen, apart from a `*` that is the whole first label of a name with at least one more label.
 - **RN-2.** Each name MUST be in A-label form (punycode for internationalised names), lowercased, and without a trailing dot.
 - **RN-3.** Duplicate names MUST be removed, and the rest sorted bytewise.
 
@@ -64,14 +64,14 @@ www.example.org
 
 ## Checks
 
-Test vectors in `testdata/` feed the tests of both the issuer and the client, so neither can drift: the hash, and the `ca` names of a real Let's Encrypt chain. They arrive with the first code that computes them.
+Test vectors in `testdata/` are to feed the tests of both the issuer and the client, so neither can drift. Those for the names and the hash are in `testdata/recordname/`, made by `scripts/make-recordname-vectors.sh`: each CSR's names or kind of refusal, HASH, KEYHASH, and challenge and index names, each marked where RN-10 refuses it. Until the issuer and the client exist, they feed the tests of `internal/recordname`, the package both will use. Vectors for the `ca` names of a real Let's Encrypt chain will arrive with the first code that computes them.
 
 ## References
 
 - [ADR 0001: deliver certificates to clients through DNS](../decisions/0001-deliver-certificates-through-dns.md)
 - [ADR 0003: identify each CSR's certificate uniquely](../decisions/0003-identify-each-csrs-certificate.md)
 - [ADR 0004: look up certificates by key, by certificate and by domain name](../decisions/0004-look-up-by-key-certificate-and-name.md)
-- [RFC #8](https://github.com/RemkoMolier/certsync/issues/8), which added RN-11, [RFC #14](https://github.com/RemkoMolier/certsync/issues/14), which added RN-12 to RN-15, and the maintainer's review of [#12](https://github.com/RemkoMolier/certsync/pull/12), for RN-1's host names, RN-12's tie-break, and RN-13's chain walk and its repair from the issuance record.
+- [RFC #8](https://github.com/RemkoMolier/certsync/issues/8), which added RN-11, [RFC #14](https://github.com/RemkoMolier/certsync/issues/14), which added RN-12 to RN-15, the maintainer's review of [#12](https://github.com/RemkoMolier/certsync/pull/12), for RN-1's host names, RN-12's tie-break, and RN-13's chain walk and its repair from the issuance record, and the maintainer's decision on [#51](https://github.com/RemkoMolier/certsync/issues/51), for RN-1's bare `*`.
 - [RFC 4398](https://www.rfc-editor.org/rfc/rfc4398), the CERT record.
 - [RFC 5280, section 4.2.1.1](https://www.rfc-editor.org/rfc/rfc5280#section-4.2.1.1), the Authority Key Identifier.
 - [RFC 7929](https://www.rfc-editor.org/rfc/rfc7929), OPENPGPKEY: prior art for naming a record by a hash.

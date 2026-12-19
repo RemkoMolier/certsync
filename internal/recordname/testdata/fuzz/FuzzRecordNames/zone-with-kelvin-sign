@@ -1,0 +1,3 @@
+go test fuzz v1
+string("example.org")
+string("_certsync.\u212aexample.net")

@@ -123,3 +123,60 @@ func FuzzCSRNames(f *testing.F) {
 		}
 	})
 }
+
+// FuzzRecordNames checks ChallengeName and IndexName against RN-8 to
+// RN-10 as stated here, apart from the code. From a name Names accepts,
+// and a zone of ASCII labels of 1 to 63 letters, digits, hyphens and
+// underscores, they build NAME.challenge.ZONE and NAME.idx.ZONE, with a
+// wildcard's base name and _wildcard, and refuse one longer than 253
+// characters. A zone too long for even a one-character name is refused
+// as the zone's fault.
+func FuzzRecordNames(f *testing.F) {
+	zoneLabel := `[a-z0-9_-]{1,63}`
+	validZone := regexp.MustCompile(`^` + zoneLabel + `(\.` + zoneLabel + `)*$`)
+	v := loadVectors(f)
+	for _, c := range v.Cases {
+		for _, name := range c.Names {
+			f.Add(name, v.Zone)
+		}
+	}
+	builders := []struct {
+		function string
+		build    func(name, zone string) (string, error)
+		middle   string
+		label    func(name string) string // the record name's first part
+	}{
+		{"ChallengeName", ChallengeName, ".challenge.", func(name string) string { return strings.TrimPrefix(name, "*.") }},
+		{"IndexName", IndexName, ".idx.", func(name string) string {
+			if base, ok := strings.CutPrefix(name, "*."); ok {
+				return "_wildcard." + base
+			}
+			return name
+		}},
+	}
+	f.Fuzz(func(t *testing.T, name, zone string) {
+		names, nameErr := Names([]string{name})
+		z := strings.ToLower(zone)
+		for _, b := range builders {
+			got, err := b.build(name, zone)
+			var want error
+			switch {
+			case nameErr != nil:
+				want = ErrInvalidName
+			case !isASCII(zone) || !validZone.MatchString(z) || len("a"+b.middle+z) > 253:
+				want = ErrInvalidZone
+			case len(b.label(names[0])+b.middle+z) > 253:
+				want = ErrTooLong
+			}
+			if want != nil {
+				if !errors.Is(err, want) {
+					t.Fatalf("%s(%+q, %+q) = %q, %v, want %v", b.function, name, zone, got, err, want)
+				}
+				continue
+			}
+			if record := b.label(names[0]) + b.middle + z; err != nil || got != record {
+				t.Fatalf("%s(%+q, %+q) = %q, %v, want %q", b.function, name, zone, got, err, record)
+			}
+		}
+	})
+}

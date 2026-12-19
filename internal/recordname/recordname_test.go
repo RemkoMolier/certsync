@@ -4,6 +4,7 @@
 package recordname
 
 import (
+	"bytes"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -323,6 +324,175 @@ func TestCSRNamesHidden(t *testing.T) {
 		_, err := CSRNames(tt.csr)
 		if !errors.Is(err, tt.err) || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%s: error = %v, want %v naming %q", tt.name, err, tt.err, tt.want)
+		}
+	}
+}
+
+// Criterion 2: HASH and KEYHASH as RN-4, RN-5 and RN-11 say, the same
+// whether from a CSR, as the issuer works them out, or from the key and
+// the names as configured, as the client does.
+func TestHashVectors(t *testing.T) {
+	for _, c := range loadVectors(t).Cases {
+		if c.Refuse != "" {
+			continue
+		}
+		t.Run(c.Case, func(t *testing.T) {
+			csr := readCSR(t, c)
+			spki, err := x509.MarshalPKIXPublicKey(csr.PublicKey)
+			if err != nil || !bytes.Equal(spki, csr.RawSubjectPublicKeyInfo) {
+				t.Errorf("MarshalPKIXPublicKey gives other bytes than the CSR's SubjectPublicKeyInfo, %v", err)
+			}
+			for _, names := range [][]string{c.Names, c.DNS} {
+				if got, err := Hash(csr.PublicKey, names); err != nil || got != c.Hash {
+					t.Errorf("Hash(key, %q) = %q, %v, want %q", names, got, err, c.Hash)
+				}
+			}
+			if got, err := KeyHash(csr.PublicKey); err != nil || got != c.KeyHash {
+				t.Errorf("KeyHash = %q, %v, want %q", got, err, c.KeyHash)
+			}
+		})
+	}
+}
+
+func TestHashRefuses(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Hash(key.Public(), []string{"example.org."}); !errors.Is(err, ErrInvalidName) {
+		t.Errorf("Hash of an invalid name: error = %v, want %v", err, ErrInvalidName)
+	}
+	if _, err := Hash(key.Public(), nil); !errors.Is(err, ErrNoDNSName) {
+		t.Errorf("Hash of no names: error = %v, want %v", err, ErrNoDNSName)
+	}
+	// A private key isn't a public key MarshalPKIXPublicKey can encode.
+	// The error says which hash failed (GO-10), and keeps x509's error
+	// out of the contract (GO-11).
+	if got, err := Hash(key, []string{"example.org"}); err == nil || !strings.Contains(err.Error(), "work out the HASH:") || errors.Unwrap(err) != nil {
+		t.Errorf("Hash of a private key = %q, %v, want an error that names the HASH and wraps nothing", got, err)
+	}
+	if got, err := KeyHash(key); err == nil || !strings.Contains(err.Error(), "work out the KEYHASH:") || errors.Unwrap(err) != nil {
+		t.Errorf("KeyHash of a private key = %q, %v, want an error that names the KEYHASH and wraps nothing", got, err)
+	}
+}
+
+// Criterion 2: the challenge and index names as RN-7 to RN-9 say,
+// wildcards included.
+func TestRecordNamesVectors(t *testing.T) {
+	v := loadVectors(t)
+	for _, c := range v.Cases {
+		for i, name := range c.Names {
+			got, err := ChallengeName(name, v.Zone)
+			checkRecordName(t, "ChallengeName", name, got, err, c.Challenge[i])
+			got, err = IndexName(name, v.Zone)
+			checkRecordName(t, "IndexName", name, got, err, c.Index[i])
+		}
+	}
+	if got, err := IndexName("*.Example.org", v.Zone); err != nil || got != "_wildcard.example.org.idx."+v.Zone {
+		t.Errorf("IndexName doesn't normalise: %q, %v", got, err)
+	}
+	if _, err := ChallengeName("example.org.", v.Zone); !errors.Is(err, ErrInvalidName) {
+		t.Errorf("ChallengeName of an invalid name: error = %v, want %v", err, ErrInvalidName)
+	}
+}
+
+// Criterion 2: the ZONE of RN-8 and RN-9 is lowercased, and refused
+// with an error that blames it where a label isn't 1 to 63 ASCII
+// letters, digits, hyphens and underscores, so no record name ends in a
+// dot, drops the zone or holds a confusable character, and RN-10 counts
+// the zone as written to DNS.
+func TestRecordNamesZone(t *testing.T) {
+	builders := map[string]func(name, zone string) (string, error){"ChallengeName": ChallengeName, "IndexName": IndexName}
+	invalid := []string{
+		"", ".", "_certsync.example.net.", "._certsync.example.net", "_certsync..example.net",
+		strings.Repeat("a", 64) + ".example.net",
+		"_certsync.example net",
+		"_certsync.example\x00.net",
+		"*.example.net",
+		"_certsync.\u212aexample.net", // a Kelvin sign, which lowerASCII keeps
+	}
+	for function, build := range builders {
+		for _, zone := range invalid {
+			_, err := build("example.org", zone)
+			if !errors.Is(err, ErrInvalidZone) || !strings.Contains(err.Error(), fmt.Sprintf("%+q", zone)) {
+				t.Errorf("%s(%q, %+q) error = %v, want %v naming the zone", function, "example.org", zone, err, ErrInvalidZone)
+			}
+		}
+	}
+	const zone = "_CertSync.Example.NET"
+	if got, err := ChallengeName("*.example.org", zone); err != nil || got != "example.org.challenge._certsync.example.net" {
+		t.Errorf("ChallengeName(%q, %q) = %q, %v", "*.example.org", zone, got, err)
+	}
+	if got, err := IndexName("*.example.org", zone); err != nil || got != "_wildcard.example.org.idx._certsync.example.net" {
+		t.Errorf("IndexName(%q, %q) = %q, %v", "*.example.org", zone, got, err)
+	}
+}
+
+// Criterion 2: a zone too long for even the shortest challenge or index
+// name, that of a one-character name, is refused with an error that
+// blames the zone, not the name, as RN-10 would.
+func TestRecordNamesZoneTooLong(t *testing.T) {
+	long := strings.Repeat(strings.Repeat("z", 63)+".", 3) // 192 characters
+	tests := []struct {
+		function string
+		build    func(name, zone string) (string, error)
+		max      int // the longest zone, 253 less a.challenge. or a.idx.
+	}{
+		{"ChallengeName", ChallengeName, 241},
+		{"IndexName", IndexName, 247},
+	}
+	for _, tt := range tests {
+		zone := long + strings.Repeat("z", tt.max-len(long))
+		if got, err := tt.build("a", zone); err != nil || len(got) != 253 {
+			t.Errorf("%s with a zone of %d characters: got %d characters, %v, want 253", tt.function, len(zone), len(got), err)
+		}
+		zone += "z"
+		if _, err := tt.build("a", zone); !errors.Is(err, ErrInvalidZone) || !strings.Contains(err.Error(), fmt.Sprintf("%+q", zone)) {
+			t.Errorf("%s with a zone of %d characters: error = %v, want %v naming the zone", tt.function, len(zone), err, ErrInvalidZone)
+		}
+	}
+}
+
+// checkRecordName fails the test unless a record name is want, or, where
+// want is "too-long", unless RN-10 refused it with an error naming name.
+func checkRecordName(t *testing.T, function, name, got string, err error, want string) {
+	t.Helper()
+	if want == "too-long" {
+		if !errors.Is(err, ErrTooLong) || !strings.Contains(err.Error(), name) {
+			t.Errorf("%s(%q) error = %v, want %v naming it", function, name, err, ErrTooLong)
+		}
+	} else if err != nil || got != want {
+		t.Errorf("%s(%q) = %q, %v, want %q", function, name, got, err, want)
+	}
+}
+
+// Criterion 2: RN-10 refuses a name whose challenge or index name would
+// be longer than 253 characters, and the error names it.
+func TestRecordNamesTooLong(t *testing.T) {
+	const zone = "_certsync.example.net"
+	long := strings.Repeat(strings.Repeat("a", 63)+".", 3) // 192 characters
+	b := func(n int) string { return strings.Repeat("b", n) }
+	tests := []struct {
+		name  string
+		build func(name, zone string) (string, error)
+		ok    bool // the record name is 253 characters, rather than 254
+	}{
+		{long + b(29), ChallengeName, true},
+		{long + b(30), ChallengeName, false},
+		{"*." + long + b(29), ChallengeName, true},
+		{long + b(35), IndexName, true},
+		{long + b(36), IndexName, false},
+		// _wildcard is 8 characters longer than the * it stands for.
+		{"*." + long + b(25), IndexName, true},
+		{"*." + long + b(26), IndexName, false},
+	}
+	for i, tt := range tests {
+		got, err := tt.build(tt.name, zone)
+		if tt.ok && (err != nil || len(got) != 253) {
+			t.Errorf("%d: got %d characters, %v, want 253", i, len(got), err)
+		}
+		if !tt.ok && (!errors.Is(err, ErrTooLong) || !strings.Contains(err.Error(), tt.name)) {
+			t.Errorf("%d: error = %v, want %v naming the name", i, err, ErrTooLong)
 		}
 	}
 }
