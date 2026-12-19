@@ -206,7 +206,9 @@ func checkAttributes(tbs []byte) error {
 }
 
 // describe names a subject alternative name that isn't a dNSName, with
-// its value where that is text or an IP address.
+// its value where that is an email address or an IP address. Any other
+// is named by its type only, such as a URI, which may hold a password
+// that must not reach an error (GO-13).
 func describe(san asn1.RawValue) string {
 	// The types of GeneralName in RFC 5280, by their tag.
 	types := [...]string{"otherName", "rfc822Name", "dNSName", "x400Address",
@@ -220,7 +222,7 @@ func describe(san asn1.RawValue) string {
 		return "constructed " + name
 	case san.IsCompound:
 		return name
-	case san.Tag == 1 || san.Tag == 6:
+	case san.Tag == 1:
 		return fmt.Sprintf("%s %+q", name, san.Bytes)
 	case san.Tag == 7:
 		if ip, ok := netip.AddrFromSlice(san.Bytes); ok {
