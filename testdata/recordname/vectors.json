@@ -1,0 +1,105 @@
+{
+  "zone": "_certsync.example.net",
+  "cases": [
+    {
+      "case": "wildcard",
+      "dns": ["*.example.org", "example.org"],
+      "names": ["*.example.org", "example.org"],
+      "hash": "4f0498de219bac84ba39dc3e8bdb0b58",
+      "keyhash": "70317c77f33dd968a9042737186a2611",
+      "challenge": ["example.org.challenge._certsync.example.net", "example.org.challenge._certsync.example.net"],
+      "index": ["_wildcard.example.org.idx._certsync.example.net", "example.org.idx._certsync.example.net"]
+    },
+    {
+      "case": "idn",
+      "dns": ["XN--Bcher-KVA.example.org"],
+      "names": ["xn--bcher-kva.example.org"],
+      "hash": "945473378910be7be085905e399a6b0f",
+      "keyhash": "e44e390ed8dcf805bc8ab182b1723eda",
+      "challenge": ["xn--bcher-kva.example.org.challenge._certsync.example.net"],
+      "index": ["xn--bcher-kva.example.org.idx._certsync.example.net"]
+    },
+    {
+      "case": "duplicates",
+      "dns": ["www.example.org", "Example.org", "example.org"],
+      "names": ["example.org", "www.example.org"],
+      "hash": "9a46618150d594b855936e710872b972",
+      "keyhash": "74e1abc58f3c8e2430ba1015f921e11e",
+      "challenge": ["example.org.challenge._certsync.example.net", "www.example.org.challenge._certsync.example.net"],
+      "index": ["example.org.idx._certsync.example.net", "www.example.org.idx._certsync.example.net"]
+    },
+    {
+      "case": "common-name",
+      "dns": ["www.example.org", "example.org"],
+      "names": ["example.org", "www.example.org"],
+      "hash": "ae3871ed4ad24eeac9d7199892e708f1",
+      "keyhash": "66f9183325e7e3765478e3e0b5e2e99d",
+      "challenge": ["example.org.challenge._certsync.example.net", "www.example.org.challenge._certsync.example.net"],
+      "index": ["example.org.idx._certsync.example.net", "www.example.org.idx._certsync.example.net"]
+    },
+    {
+      "case": "p384",
+      "dns": ["p384.example.org"],
+      "names": ["p384.example.org"],
+      "hash": "ad60056206f3d3a6ab28394dccfa7dee",
+      "keyhash": "356868c0014bdbac59a640bda815e0cb",
+      "challenge": ["p384.example.org.challenge._certsync.example.net"],
+      "index": ["p384.example.org.idx._certsync.example.net"]
+    },
+    {
+      "case": "rsa",
+      "dns": ["rsa.example.org"],
+      "names": ["rsa.example.org"],
+      "hash": "67f15784e717db197911d52d6e0e56fd",
+      "keyhash": "3168353735c8e1ba38a7189dae1f7706",
+      "challenge": ["rsa.example.org.challenge._certsync.example.net"],
+      "index": ["rsa.example.org.idx._certsync.example.net"]
+    },
+    {
+      "case": "challenge-253",
+      "dns": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaa.example.org"],
+      "names": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaa.example.org"],
+      "hash": "b0f780a24449a6217d00135dffc4d6ce",
+      "keyhash": "2ce0d5d2ba969f754701fec0a0d2afba",
+      "challenge": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaa.example.org.challenge._certsync.example.net"],
+      "index": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaa.example.org.idx._certsync.example.net"]
+    },
+    {
+      "case": "challenge-254",
+      "dns": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaa.example.org"],
+      "names": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaa.example.org"],
+      "hash": "89a8a9d983944308eb262567596e5f04",
+      "keyhash": "7ce1132c5389816c3630f5c74961f7d4",
+      "challenge": ["too-long"],
+      "index": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaa.example.org.idx._certsync.example.net"]
+    },
+    {
+      "case": "wildcard-index-254",
+      "dns": ["*.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaa.example.org"],
+      "names": ["*.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaa.example.org"],
+      "hash": "d87ac833ff1794a73621ec24f8e30f20",
+      "keyhash": "fe38bc633bb325a003a6f3be04c31eb6",
+      "challenge": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaa.example.org.challenge._certsync.example.net"],
+      "index": ["too-long"]
+    },
+    {"case": "ip-san", "dns": ["example.org"], "refuse": "not-dns-name", "offending": "192.0.2.1"},
+    {"case": "email-san", "dns": ["example.org"], "refuse": "not-dns-name", "offending": "admin@example.org"},
+    {"case": "uri-san", "dns": ["example.org"], "refuse": "not-dns-name", "offending": "uniformResourceIdentifier"},
+    {"case": "othername-san", "dns": ["example.org"], "refuse": "not-dns-name", "offending": "otherName"},
+    {"case": "dirname-san", "dns": ["example.org"], "refuse": "not-dns-name", "offending": "directoryName"},
+    {"case": "constructed-san", "dns": ["example.org"], "refuse": "not-dns-name", "offending": "constructed dNSName"},
+    {"case": "cn-not-among-names", "dns": ["example.org"], "refuse": "common-name", "offending": "other.example.org"},
+    {"case": "second-cn-not-among-names", "dns": ["example.org"], "refuse": "common-name", "offending": "other.example.org"},
+    {"case": "no-san", "dns": [], "refuse": "no-dns-name", "offending": ""},
+    {"case": "empty-san", "dns": [], "refuse": "no-dns-name", "offending": ""},
+    {"case": "long-label", "dns": ["example.org", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.org"], "refuse": "invalid-name", "offending": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.org"},
+    {"case": "leading-hyphen", "dns": ["example.org", "-www.example.org"], "refuse": "invalid-name", "offending": "-www.example.org"},
+    {"case": "trailing-hyphen", "dns": ["example.org", "www-.example.org"], "refuse": "invalid-name", "offending": "www-.example.org"},
+    {"case": "underscore", "dns": ["example.org", "_www.example.org"], "refuse": "invalid-name", "offending": "_www.example.org"},
+    {"case": "star-in-label", "dns": ["example.org", "a*.example.org"], "refuse": "invalid-name", "offending": "a*.example.org"},
+    {"case": "star-not-first", "dns": ["example.org", "www.*.example.org"], "refuse": "invalid-name", "offending": "www.*.example.org"},
+    {"case": "bare-star", "dns": ["example.org", "*"], "refuse": "invalid-name", "offending": "*"},
+    {"case": "trailing-dot", "dns": ["example.org", "example.org."], "refuse": "invalid-name", "offending": "example.org."},
+    {"case": "empty-label", "dns": ["example.org", "www..example.org"], "refuse": "invalid-name", "offending": "www..example.org"}
+  ]
+}
