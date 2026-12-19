@@ -26,6 +26,11 @@ import (
 	"syscall"
 )
 
+// GO-3 exception to GO-19 and GO-20, approved by the maintainer on 19
+// December 2026 (decision 9 on #52): Key's redaction and its tests land
+// in #66, next in this stack. Until then, fmt shows only addresses,
+// slog's JSON handler shows {}, and nothing calls the package.
+
 // Key is a host's private key, as a [crypto.Signer].
 type Key struct {
 	signer crypto.Signer
