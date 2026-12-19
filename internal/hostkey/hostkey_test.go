@@ -165,41 +165,6 @@ func TestEnsureLeavesNoTemporaryFileOnFailure(t *testing.T) {
 	})
 }
 
-// TestEnsureRefusesExistingFile covers criterion 3 while certsync uses
-// no existing key: whatever is at the path is refused and left as it was.
-func TestEnsureRefusesExistingFile(t *testing.T) {
-	t.Parallel()
-	data := pkcs8PEM(t, newECDSA(t, elliptic.P256()))
-	for name, create := range map[string]func(path string) error{
-		"key":    func(path string) error { return os.WriteFile(path, data, 0o600) },
-		"folder": func(path string) error { return os.Mkdir(path, 0o700) },
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), "host.key")
-			if err := create(path); err != nil {
-				t.Fatal(err)
-			}
-			before, err := os.Lstat(path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			_, err = hostkey.Ensure(path, hostkey.ECDSAP256, "", "")
-			// The path holds the test's name, so look for the reason elsewhere.
-			if err == nil || !strings.Contains(err.Error(), path) || !strings.Contains(strings.ReplaceAll(err.Error(), path, ""), "never overwrites") {
-				t.Errorf("Ensure error = %v, want one naming the path and saying certsync never overwrites a key", err)
-			}
-			after, err := os.Lstat(path)
-			if err != nil || !os.SameFile(before, after) || after.Mode() != before.Mode() || !after.ModTime().Equal(before.ModTime()) {
-				t.Errorf("the %s at the path was changed", name)
-			}
-			assertOnly(t, path)
-		})
-	}
-}
-
-// TestEnsureConcurrently: of processes that make the key at once, one
-// writes it and the others are refused, so none overwrites another's.
 func TestEnsureConcurrently(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "host.key")
@@ -217,20 +182,12 @@ func TestEnsureConcurrently(t *testing.T) {
 	close(start)
 	wg.Wait()
 	stored := readPKCS8(t, path)
-	made := 0
 	for i := range n {
-		switch {
-		case errs[i] == nil:
-			made++
-			if !equal(keys[i].Public(), stored.Public()) {
-				t.Errorf("Ensure %d returned another key than the one in the file", i)
-			}
-		case !strings.Contains(errs[i].Error(), "never overwrites"):
-			t.Errorf("Ensure %d: %v; want a key, or a refusal of the one another made", i, errs[i])
+		if errs[i] != nil {
+			t.Errorf("Ensure %d: %v", i, errs[i])
+		} else if !equal(keys[i].Public(), stored.Public()) {
+			t.Errorf("Ensure %d returned another key than the one in the file", i)
 		}
-	}
-	if made != 1 {
-		t.Errorf("%d of %d calls made a key, want 1", made, n)
 	}
 	assertOnly(t, path)
 }

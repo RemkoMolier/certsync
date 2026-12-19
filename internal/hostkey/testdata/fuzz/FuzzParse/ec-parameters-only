@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("-----BEGIN EC PARAMETERS-----\nBggqhkjOPQMBBw==\n-----END EC PARAMETERS-----\n")

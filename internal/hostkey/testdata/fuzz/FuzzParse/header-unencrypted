@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("-----BEGIN PRIVATE KEY-----\nDEK-Info: AES-256-CBC,00000000000000000000000000000000\n\nAAAA\n-----END PRIVATE KEY-----\n")

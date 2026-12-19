@@ -11,6 +11,7 @@ import (
 	"crypto/rsa"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -68,4 +69,22 @@ func generate(t Type) (crypto.Signer, error) {
 		return rsa.GenerateKey(rand.Reader, 4096)
 	}
 	return nil, unknownType(string(t))
+}
+
+// typeOf returns the type of key, named as the config names it, or an
+// error when certsync doesn't allow it.
+func typeOf(key any) (Type, error) {
+	var name string
+	switch k := key.(type) {
+	case *ecdsa.PrivateKey:
+		name = "ecdsa-" + strings.ToLower(strings.ReplaceAll(k.Curve.Params().Name, "-", ""))
+	case *rsa.PrivateKey:
+		name = "rsa-" + strconv.Itoa(k.N.BitLen())
+	default:
+		name = fmt.Sprintf("%T", key)
+	}
+	if t := Type(name); slices.Contains(types(), t) {
+		return t, nil
+	}
+	return "", fmt.Errorf("it holds a key of type %s, which certsync doesn't allow; %s", name, allowed())
 }

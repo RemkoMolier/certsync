@@ -1,14 +1,16 @@
 // SPDX-FileCopyrightText: The certsync authors
 // SPDX-License-Identifier: Apache-2.0
 
-// Package hostkey makes a host's private key.
+// Package hostkey makes a host's private key and reads it back.
 //
 // The key never leaves the host (SEC-3). Its file belongs to the user
 // certsync runs as, and is readable by nobody else, or also by a
 // configured group of the services that use it (SEC-4), and a new key
-// gets no ACL. A file already at the key's path is never overwritten,
-// and is refused until certsync can use an existing key. The package
-// logs nothing, and its errors hold none of the key's contents (SEC-1).
+// gets no ACL. An existing key is never overwritten, and is refused
+// unless that user holds it, when it is a symbolic link, or when anyone
+// else may access its file, by its mode or by an access ACL. The package
+// logs nothing, and neither its errors nor a printed or logged [Key] hold
+// any of the key's contents (SEC-1, STS-7).
 package hostkey
 
 import (
@@ -19,6 +21,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"os/user"
 	"path/filepath"
@@ -26,12 +29,8 @@ import (
 	"syscall"
 )
 
-// GO-3 exception to GO-19 and GO-20, approved by the maintainer on 19
-// December 2026 (decision 9 on #52): Key's redaction and its tests land
-// in #66, next in this stack. Until then, fmt shows only addresses,
-// slog's JSON handler shows {}, and nothing calls the package.
-
-// Key is a host's private key, as a [crypto.Signer].
+// Key is a host's private key, as a [crypto.Signer]. Printing or logging
+// it shows only its type and path, never its numbers (SEC-1, STS-7).
 type Key struct {
 	signer crypto.Signer
 	typ    Type
@@ -46,18 +45,27 @@ func (k Key) Sign(random io.Reader, digest []byte, opts crypto.SignerOpts) ([]by
 	return k.signer.Sign(random, digest, opts)
 }
 
-// errExists refuses a file already at the key's path.
-var errExists = errors.New("a file is there already; certsync never overwrites a key, and using an existing one isn't supported yet")
+// String names the key's type and path.
+func (k Key) String() string { return fmt.Sprintf("%s host key %s", k.typ, k.path) }
 
-// Ensure makes a host key of type t at path, and returns it. The key
-// belongs to the user named owner, and is readable by nobody else, or
-// also by the group named group unless that is empty.
+// Format prints the key as String does, whatever the verb, so no verb
+// prints its numbers.
+func (k Key) Format(f fmt.State, verb rune) { io.WriteString(f, k.String()) }
+
+// LogValue logs the key as its type and path.
+func (k Key) LogValue() slog.Value {
+	return slog.GroupValue(slog.String("type", string(k.typ)), slog.String("path", k.path))
+}
+
+// Ensure returns the host key at path. If there is none, it first makes
+// one of type t. The key belongs to the user named owner, and is readable
+// by nobody else, or also by the group named group unless that is empty.
 //
 // An empty owner means the effective user: the client's user then needs
 // no name, which a build without cgo can't look up for users that only
 // the name service knows, such as systemd's dynamic users. certsync must
-// run as the owner. Ensure never overwrites a file at path, and refuses
-// one until certsync can use an existing key.
+// run as the owner. It never overwrites a file at path, and never
+// follows a symbolic link there.
 func Ensure(path string, t Type, owner, group string) (*Key, error) {
 	k, err := ensure(path, t, owner, group)
 	if err != nil {
@@ -81,23 +89,27 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 	if euid := os.Geteuid(); euid != uid {
 		return nil, fmt.Errorf("it belongs to user %s, but certsync runs as user %s; certsync must run as the key's owner", userName(uid), userName(euid))
 	}
-	if _, err := os.Lstat(path); err == nil {
-		return nil, errExists
-	} else if !errors.Is(err, fs.ErrNotExist) {
+	f, err := openKey(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		// certsync owns the new file already, and leaves its group alone
+		// when none is configured.
+		mode := fs.FileMode(0o600)
+		if gid != -1 {
+			mode = 0o640
+		}
+		var k *Key
+		if k, err = create(path, t, gid, mode); !errors.Is(err, fs.ErrExist) {
+			return k, err
+		}
+		// Another process made the key at the same moment: use that one.
+		f, err = openKey(path)
+	}
+	if err != nil {
 		return nil, err
 	}
-	// certsync owns the new file already, and leaves its group alone when
-	// none is configured.
-	mode := fs.FileMode(0o600)
-	if gid != -1 {
-		mode = 0o640
-	}
-	k, err := create(path, t, gid, mode)
-	if errors.Is(err, fs.ErrExist) {
-		// Another process made a key at the same moment.
-		return nil, errExists
-	}
-	return k, err
+	// Closing a file only read can't lose data (GO-28).
+	defer func() { _ = f.Close() }()
+	return load(f, uid, gid)
 }
 
 // lookupOwner returns the ID of the user named name, or, if name is
@@ -140,6 +152,131 @@ func userName(uid int) string {
 		return fmt.Sprintf("%s (%d)", u.Username, uid)
 	}
 	return strconv.Itoa(uid)
+}
+
+// openKey opens the file at path to read it. It doesn't block, so a
+// FIFO there is refused as not a regular file instead of waited on, and
+// it doesn't follow a symbolic link there, so a link can't point
+// certsync at another file.
+func openKey(path string) (*os.File, error) {
+	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	if errors.Is(err, syscall.ELOOP) {
+		return nil, errors.New("it is a symbolic link, which certsync doesn't follow")
+	}
+	return f, err
+}
+
+// maxSize is the most bytes a key file may hold. The largest key
+// certsync makes, RSA 4096 in PEM, takes about 3.3 KiB, so this leaves
+// room for a key made by hand, while a huge file at the path can't make
+// certsync read it all into memory.
+const maxSize = 64 << 10
+
+// load checks who may access the file f, then reads the key in it.
+func load(f *os.File, uid, gid int) (*Key, error) {
+	if err := checkAccess(f, uid, gid); err != nil {
+		return nil, err
+	}
+	// The file may have grown since its size was checked.
+	data, err := io.ReadAll(io.LimitReader(f, maxSize))
+	if err != nil {
+		return nil, err
+	}
+	key, t, err := parse(data)
+	if err != nil {
+		return nil, err
+	}
+	return &Key{signer: key, typ: t, path: f.Name()}, nil
+}
+
+// checkAccess refuses the file f unless it is a regular file of at most
+// maxSize bytes, owned by user uid, which nobody else may access but
+// group gid, and that only to read it, and which has no access ACL. It
+// checks the open file rather than its path, so the file can't be
+// swapped between the check and the read.
+func checkAccess(f *os.File, uid, gid int) error {
+	fi, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	if !fi.Mode().IsRegular() {
+		return errors.New("it is not a regular file")
+	}
+	if fi.Size() > maxSize {
+		return fmt.Errorf("it holds %d bytes, more than the %d of any key certsync reads", fi.Size(), maxSize)
+	}
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	if !ok {
+		return errors.New("its owner can't be read")
+	}
+	acl, err := hasAccessACL(f)
+	if err != nil {
+		return fmt.Errorf("check for an access ACL: %v", err)
+	}
+	mode, fileUID, fileGID := fi.Mode().Perm(), int(st.Uid), int(st.Gid)
+	var why string
+	switch {
+	case fileUID != uid:
+		why = fmt.Sprintf("it is owned by user %d, not %d", fileUID, uid)
+	case mode&0o007 != 0:
+		why = "others may access it"
+	case mode&0o030 != 0: // the group may write or execute
+		why = "its group may do more than read it"
+	case mode&0o040 != 0 && gid == -1:
+		why = "its group may read it, but no group is configured"
+	case mode&0o040 != 0 && fileGID != gid:
+		why = fmt.Sprintf("its group may read it, but the configured group is %d", gid)
+	case acl:
+		why = "it has an access ACL, which may let others access it"
+	default:
+		return nil
+	}
+	want := fmt.Sprintf("owner %d, and no access for group or others", uid)
+	if gid != -1 {
+		want = fmt.Sprintf("owner %d, at most read for group %d, and no access for others", uid, gid)
+	}
+	return fmt.Errorf("refused, since %s: found mode %04o, owner %d, group %d; want %s", why, mode, fileUID, fileGID, want)
+}
+
+// parse returns the key in data, a PEM file in PKCS #8, SEC 1 or
+// PKCS #1, and its type, and refuses an encrypted key and a key of a
+// type certsync doesn't allow. Its errors never quote the data.
+func parse(data []byte) (crypto.Signer, Type, error) {
+	block, rest := pem.Decode(data)
+	if block != nil && block.Type == "EC PARAMETERS" {
+		// openssl ecparam -genkey writes the curve before the key.
+		block, _ = pem.Decode(rest)
+	}
+	if block == nil {
+		return nil, "", errors.New("it holds no PEM block")
+	}
+	// PKCS #8 marks an encrypted key by its block's type, and OpenSSL's
+	// older form by a header (RFC 1421). certsync signs unattended, so it
+	// has no passphrase to give.
+	if block.Type == "ENCRYPTED PRIVATE KEY" || block.Headers["Proc-Type"] == "4,ENCRYPTED" {
+		return nil, "", errors.New("its key is encrypted, but certsync needs it unencrypted, protected by its file's owner and mode instead")
+	}
+	var key any
+	var err error
+	switch block.Type {
+	case "PRIVATE KEY":
+		key, err = x509.ParsePKCS8PrivateKey(block.Bytes)
+	case "EC PRIVATE KEY":
+		key, err = x509.ParseECPrivateKey(block.Bytes)
+	case "RSA PRIVATE KEY":
+		key, err = x509.ParsePKCS1PrivateKey(block.Bytes)
+	default:
+		return nil, "", errors.New("its PEM block holds no PKCS #8, SEC 1 or PKCS #1 key")
+	}
+	if err != nil {
+		// The parser's error is left out, in case it ever quotes the data.
+		return nil, "", errors.New("its key doesn't parse")
+	}
+	t, err := typeOf(key)
+	if err != nil {
+		return nil, "", err
+	}
+	return key.(crypto.Signer), t, nil
 }
 
 // create makes a key of type t and writes it to path through a
@@ -218,6 +355,18 @@ func writeTemp(dir, pattern string, data []byte, gid int, mode fs.FileMode) (nam
 
 // aclAccess is the extended attribute that holds a file's access ACL.
 const aclAccess = "system.posix_acl_access"
+
+// hasAccessACL reports whether the open file f has an access ACL.
+func hasAccessACL(f *os.File) (bool, error) {
+	err := onFile(f, func(path string) error {
+		_, err := syscall.Getxattr(path, aclAccess, nil)
+		return err
+	})
+	if errors.Is(err, syscall.ENODATA) || errors.Is(err, syscall.EOPNOTSUPP) {
+		return false, nil
+	}
+	return err == nil, err
+}
 
 // onFile calls fn with a path to the open file f itself, through /proc,
 // for the system calls package syscall offers only by path. Where that

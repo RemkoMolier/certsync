@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("-----BEGIN ENCRYPTED PRIVATE KEY-----\nAAAA\n-----END ENCRYPTED PRIVATE KEY-----\n")

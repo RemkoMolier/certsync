@@ -21,10 +21,16 @@ import (
 func TestEnsureForItsOwner(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "host.key")
-	if _, err := hostkey.Ensure(path, hostkey.ECDSAP256, userName(t, os.Geteuid()), ""); err != nil {
+	me := userName(t, os.Geteuid())
+	k, err := hostkey.Ensure(path, hostkey.ECDSAP256, me, "")
+	if err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
 	assertFile(t, path, 0o600, -1)
+	again, err := hostkey.Ensure(path, hostkey.ECDSAP256, me, "")
+	if err != nil || !equal(again.Public(), k.Public()) {
+		t.Errorf("Ensure again = %v, %v; want the same key", again, err)
+	}
 }
 
 func TestEnsureRefusesOwnerItRunsNotAs(t *testing.T) {

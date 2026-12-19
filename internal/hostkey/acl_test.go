@@ -4,8 +4,10 @@
 package hostkey_test
 
 import (
+	"crypto/elliptic"
 	"encoding/binary"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -32,6 +34,44 @@ func TestEnsureGivesNewKeyNoACL(t *testing.T) {
 	}
 }
 
+// TestEnsureRefusesKeyWithACL covers criterion 4: an access ACL may let
+// others read a key whose mode looks right. Even an ACL whose mask shuts
+// its other user out is refused, since a chmod would let that user in.
+func TestEnsureRefusesKeyWithACL(t *testing.T) {
+	t.Parallel()
+	primary := groupName(t, os.Getgid())
+	for _, tt := range []struct {
+		name  string
+		mode  fs.FileMode
+		group string
+		mask  uint16
+	}{
+		{"another user may read", 0o640, primary, 4},
+		{"another user is masked out", 0o600, "", 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			key := newECDSA(t, elliptic.P256())
+			data := pkcs8PEM(t, key)
+			path := writeKeyFile(t, data, tt.mode)
+			setACL(t, path, "system.posix_acl_access", tt.mask)
+			before := stateOf(t, path)
+			if before.info.Mode().Perm() != tt.mode {
+				t.Fatalf("the ACL left mode %04o, want %04o", before.info.Mode().Perm(), tt.mode)
+			}
+			_, err := hostkey.Ensure(path, hostkey.ECDSAP256, "", tt.group)
+			if err == nil {
+				t.Fatal("Ensure used a key with an access ACL, want an error")
+			}
+			if msg := err.Error(); !strings.Contains(msg, path) || !strings.Contains(msg, "access ACL") {
+				t.Errorf("Ensure error = %q, want one naming %s and its access ACL", msg, path)
+			}
+			assertNoSecret(t, err.Error(), data, key)
+			assertUnchanged(t, path, before)
+		})
+	}
+}
+
 // TestEnsureSaysWhenProcIsMissing runs only where /proc isn't mounted,
 // such as in a user and mount namespace with tmpfs over /proc. The ACL
 // calls reach the file through /proc/self/fd, so they fail there.
@@ -40,12 +80,22 @@ func TestEnsureSaysWhenProcIsMissing(t *testing.T) {
 	if _, err := os.Stat("/proc/self/fd"); err == nil {
 		t.Skip("/proc is mounted; run the tests with tmpfs over /proc, such as in a mount namespace, to cover this")
 	}
-	dir := t.TempDir()
-	_, err := hostkey.Ensure(filepath.Join(dir, "host.key"), hostkey.ECDSAP256, "", "")
-	if err == nil || !strings.Contains(err.Error(), "/proc/self/fd/") || !strings.Contains(err.Error(), "is /proc mounted?") {
-		t.Errorf("Ensure error = %v, want one naming /proc/self/fd and asking whether /proc is mounted", err)
+	for name, data := range map[string][]byte{
+		"no key":       nil,
+		"existing key": pkcs8PEM(t, newECDSA(t, elliptic.P256())),
+	} {
+		path := filepath.Join(t.TempDir(), "host.key")
+		if data != nil {
+			path = writeKeyFile(t, data, 0o600)
+		}
+		_, err := hostkey.Ensure(path, hostkey.ECDSAP256, "", "")
+		if err == nil || !strings.Contains(err.Error(), "/proc/self/fd/") || !strings.Contains(err.Error(), "is /proc mounted?") {
+			t.Errorf("%s: Ensure error = %v, want one naming /proc/self/fd and asking whether /proc is mounted", name, err)
+		}
+		if data == nil {
+			assertEmpty(t, filepath.Dir(path))
+		}
 	}
-	assertEmpty(t, dir)
 }
 
 // setACL sets the ACL attr of path to one that lets another user read,
