@@ -62,6 +62,7 @@ certsync's value is that only the issuer holds credentials and no host's key tra
 - SEC-13 runs in `make check` (go-licenses).
 - SEC-14 and SEC-15 are visible in the workflow files and the Makefile.
 - The reviewer checks SEC-17 against every change that opens a socket.
+- golangci-lint checks parts of SEC-11, SEC-16 and SEC-17 in Go code, with the linters [`.golangci.yml`](../../.golangci.yml) marks with those rules.
 - govulncheck in `make check` covers known vulnerabilities in dependencies.
 - The reviewer judges the rest. A check for SEC-1 and SEC-16 is planned.
 

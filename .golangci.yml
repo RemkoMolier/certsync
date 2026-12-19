@@ -1,0 +1,204 @@
+# SPDX-FileCopyrightText: The certsync authors
+# SPDX-License-Identifier: Apache-2.0
+
+# The linters that check the Go standard's rules (docs/standards/go.md).
+# Each linter, setting and exclusion names the GO or SEC rule it checks
+# and why it is set so; this file is the only place that says so.
+# scripts/check-lint.sh proves on fixtures that each linter catches a
+# breach of its rule and accepts code that follows it. go vet runs on its
+# own in the Makefile, so govet stays off here and no analyzer runs twice.
+version: "2"
+
+run:
+  # Paths below are relative to go.mod, so they hold for the fixtures too.
+  relative-path-mode: gomod
+
+linters:
+  default: none
+  enable:
+    - bidichk # SEC-16
+    - bodyclose # GO-27
+    - containedctx # GO-22
+    - contextcheck # GO-22
+    - depguard # GO-5, GO-41
+    - errcheck # GO-28
+    - errorlint # GO-12
+    - forbidigo # GO-14, GO-16, SEC-17
+    - gochecknoglobals # GO-7
+    - gochecknoinits # GO-7
+    - gosec # SEC-11
+    - noctx # GO-21
+    - nolintlint # GO-4
+    - revive # GO-21
+    - sloglint # GO-16
+    - staticcheck # GO-2, GO-12, GO-24, GO-25, GO-27; its checks are below
+    - thelper # GO-41
+    - unused # staticcheck's U1000, which golangci-lint runs on its own
+    - usetesting # GO-41
+
+  settings:
+    depguard:
+      # Only the directions that exist today. GO-6's rules come when the
+      # packages they separate do.
+      rules:
+        command-line:
+          files: ["**/internal/**"]
+          deny:
+            - pkg: flag
+              desc: only cmd/certsync reads flags (GO-5)
+        test-libraries:
+          # The common third-party assertion and test libraries. The proof
+          # imports testify and is; the other entries are the same rule.
+          files: ["$test"]
+          deny:
+            - pkg: github.com/stretchr/testify
+              desc: use the standard library's testing packages (GO-41)
+            - pkg: gotest.tools
+              desc: use the standard library's testing packages (GO-41)
+            - pkg: github.com/google/go-cmp
+              desc: use the standard library's testing packages (GO-41)
+            - pkg: github.com/onsi
+              desc: use the standard library's testing packages (GO-41)
+            - pkg: github.com/frankban/quicktest
+              desc: use the standard library's testing packages (GO-41)
+            - pkg: github.com/matryer/is
+              desc: use the standard library's testing packages (GO-41)
+
+    errcheck:
+      # Every other dropped error is reported, Close and Sync on a written
+      # file among them (GO-28); one that doesn't matter is dropped with
+      # _ =, which the reviewer sees. These never decide persistence: a
+      # reader's Close, and writes in a Formatter, which GO-19 asks of
+      # every type that holds a secret and which can't report a failure.
+      exclude-functions:
+        - (io.ReadCloser).Close
+        - io.WriteString(fmt.State)
+        - fmt.Fprint(fmt.State)
+        - fmt.Fprintf(fmt.State)
+        - (fmt.State).Write
+
+    errorlint:
+      # GO-12: errors are told apart with errors.Is and errors.As, not ==
+      # or a type assertion. errorf stays off: GO-11 formats an error with
+      # %v on purpose where it isn't part of the contract.
+      errorf: false
+      asserts: true
+      comparison: true
+
+    forbidigo:
+      # Matched by the called function's package and name, not its text.
+      # exec.Command isn't here, since noctx reports it (GO-21), and
+      # neither is time.Sleep, which tests need inside a synctest bubble
+      # (GO-38).
+      analyze-types: true
+      forbid:
+        - pattern: ^os\.Exit$
+          msg: return an error; only cmd/certsync exits (GO-14)
+        - pattern: ^log\.(Logger\.)?Fatal(f|ln)?$
+          pkg: ^log$
+          msg: return an error instead of exiting (GO-14)
+        - pattern: ^log\.(Print|Printf|Println|Panic|Panicf|Panicln|Output|Default|New)$
+          pkg: ^log$
+          msg: log through an injected *slog.Logger (GO-16)
+        # sloglint doesn't report slog.Default itself.
+        - pattern: ^slog\.Default$
+          pkg: ^log/slog$
+          msg: take a *slog.Logger through the constructor (GO-16)
+        # The standard library's ways to listen or accept a connection.
+        - pattern: ^(net\.(Listen|ListenPacket|ListenTCP|ListenUDP|ListenUnix|ListenUnixgram|ListenIP|ListenMulticastUDP|FileListener|ListenConfig\.Listen|ListenConfig\.ListenPacket)|http\.(Server\.)?(ListenAndServe|ListenAndServeTLS|Serve|ServeTLS)|tls\.(Listen|NewListener))$
+          pkg: ^(net|net/http|crypto/tls)$
+          msg: certsync never listens or accepts connections (SEC-17)
+
+    gosec:
+      # Only G402. It reports TLS verification turned off (SEC-11), and
+      # also a MinVersion below TLS 1.2 and a weak cipher suite, which no
+      # rule asks for but certsync has no reason to set. Its other rules
+      # overlap errcheck (G104) or forbidigo (G102, G112, G114), match no
+      # GO or SEC rule (G404), report certsync's design, such as commands
+      # and paths read from config (G204, G304) or public 0644 files
+      # (G301, G302, G306), are noisy (G115), fire on SEC-19's refusal
+      # tests (G403), or need a credential-like fixture, which SEC-1
+      # forbids (G101).
+      includes: [G402]
+
+    nolintlint:
+      # GO-4: a //nolint names the linter and the reason, and one that
+      # suppresses nothing is reported. golangci-lint ignores staticcheck's
+      # own //lint:ignore.
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
+
+    revive:
+      # Only a context that isn't the first parameter (GO-21). Its default
+      # rules repeat staticcheck's style checks.
+      rules:
+        - name: context-as-argument
+
+    sloglint:
+      # GO-16: slog's package-level functions and package-level loggers.
+      no-global: all
+
+    staticcheck:
+      # What standalone staticcheck runs by default, plus six style checks.
+      # Among the defaults are its style checks, which follow the guides
+      # GO-2 names, and:
+      # - SA1032, errors.Is with its arguments swapped (GO-12);
+      # - SA2000, WaitGroup.Add inside the goroutine (GO-24);
+      # - SA2001 and SA2003, an empty critical section and a deferred Lock
+      #   (GO-25);
+      # - SA5001, a deferred Close before its error is checked (GO-27).
+      # The six added style checks also follow GO-2's guides:
+      # - ST1000, a package comment; it skips package main, so the
+      #   reviewer checks a command's;
+      # - ST1003, names, such as initialisms;
+      # - ST1016, one receiver name for all of a type's methods;
+      # - ST1020, ST1021 and ST1022, doc comments on exported functions,
+      #   types and variables that start with the name.
+      # SA9003, an empty branch, and ST1023, a redundant type, stay off,
+      # as standalone staticcheck leaves them off by default. So do the QF
+      # quick fixes, which standalone staticcheck doesn't run, and which
+      # back no rule.
+      checks: ["all", "-SA9003", "-ST1023", "-QF*"]
+
+    thelper:
+      # Only that a helper calls t.Helper() first (GO-41), not how its
+      # parameter is named or placed.
+      test: { first: false, name: false, begin: true }
+      fuzz: { first: false, name: false, begin: true }
+      benchmark: { first: false, name: false, begin: true }
+      tb: { first: false, name: false, begin: true }
+
+    usetesting:
+      # Only t.TempDir() for files (GO-41); the other checks back no rule.
+      os-create-temp: true
+      os-mkdir-temp: true
+      os-temp-dir: true
+      os-chdir: false
+      os-setenv: false
+      context-background: false
+      context-todo: false
+
+  exclusions:
+    rules:
+      # main exits with run's status (GO-14).
+      - path: ^cmd/
+        linters: [forbidigo]
+        text: os\.Exit
+      # A test may listen on loopback, as a fake at an edge (DOD-3).
+      - path: _test\.go$
+        linters: [forbidigo]
+        text: SEC-17
+      # Outside tests, forbidigo already reports these as SEC-17, which
+      # forbids them. In tests, this also lets a fake server listen on
+      # loopback without a context, as forbidigo's exclusion above lets
+      # it listen at all.
+      - linters: [noctx]
+        text: net\.Listen
+
+issues:
+  # Every finding is reported, so none hides behind a cap, or behind
+  # another finding on its line.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
