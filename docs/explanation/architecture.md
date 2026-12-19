@@ -62,7 +62,8 @@ flowchart TB
   end
   subgraph edge["Each edge host"]
     client["certsync client<br/>[Go binary]<br/>resolves, verifies, installs"]
-    config[("config directory<br/>[files]<br/>client.json, client.d/,<br/>host key")]
+    config[("config directory<br/>[files, root's]<br/>client.json, client.d/")]
+    keydir[("key folder, such as /var/lib/certsync/<br/>[files, the client's user's]<br/>host key")]
     live[("certificate folders<br/>[files]<br/>releases, switched by rename")]
     resolver["host resolver"]
   end
@@ -76,6 +77,7 @@ flowchart TB
   issuer -- "ACME, DNS-01, ARI" --> le
   issuer -- "RFC 2136 with TSIG:<br/>TXT, CERT, PTR only" --> zone
   config --> client
+  client <--> keydir
   client -- "CERT queries over TCP" --> resolver
   resolver --> zone
   client --> live
@@ -86,6 +88,8 @@ flowchart TB
 | Issuer | the ACME account key, the zone's update key, the CSR and revoked folders, its issuance record | Let's Encrypt, the zone's primary server, the domains' authoritative servers (read only) |
 | Issuer's zone | challenge TXT records, one CERT record per certificate, the CA certificates above them, the PTR indexes by key and by name | nobody; it answers queries |
 | Client | the host's private key and its config | the host's resolver, local services |
+
+The config directory is root's, so the client's user can't change what the client runs ([REL-6](../standards/releases.md#what-a-release-ships)). The host key has a folder of its own that the client's user can write, such as `/var/lib/certsync/`, inside folders that only root can write, so the client can make its key on first start. Run as root, as `certsync client add` and `certsync csr` may be, certsync makes or uses the key for the client's user ([decision on #52](https://github.com/RemkoMolier/certsync/issues/52#issuecomment-7678711051)).
 
 Both the issuer and the client run once by default and exit, which suits cron jobs, tests and scripts. With `--daemon` they keep running: the issuer acts within a minute of a change in its CSR folder, and both run again periodically, with some jitter; the defaults are in the reference docs.
 

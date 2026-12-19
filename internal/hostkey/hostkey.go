@@ -3,14 +3,15 @@
 
 // Package hostkey makes a host's private key and reads it back.
 //
-// The key never leaves the host (SEC-3). Its file belongs to the user
-// certsync runs as, and is readable by nobody else, or also by a
-// configured group of the services that use it (SEC-4), and a new key
-// gets no ACL. An existing key is never overwritten, and is refused
-// unless that user holds it, when it is a symbolic link, or when anyone
-// else may access its file, by its mode or by an access ACL. The package
-// logs nothing, and neither its errors nor a printed or logged [Key] hold
-// any of the key's contents (SEC-1, STS-7).
+// The key never leaves the host (SEC-3). Its file belongs to a given
+// owner, such as the client's user, and is readable by nobody else, or
+// also by a configured group of the services that use it (SEC-4), and a
+// new key gets no ACL. certsync makes or uses it as that owner or as
+// root. An existing key is never overwritten, and is refused unless the
+// owner holds it, when it is a symbolic link, or when anyone else may
+// access its file, by its mode or by an access ACL. The package logs
+// nothing, and neither its errors nor a printed or logged [Key] hold any
+// of the key's contents (SEC-1, STS-7).
 package hostkey
 
 import (
@@ -64,8 +65,14 @@ func (k Key) LogValue() slog.Value {
 // An empty owner means the effective user: the client's user then needs
 // no name, which a build without cgo can't look up for users that only
 // the name service knows, such as systemd's dynamic users. certsync must
-// run as the owner. It never overwrites a file at path, and never
-// follows a symbolic link there.
+// run as the owner, or as root. As root, it makes a key for another
+// owner with that owner's primary group, unless group is given, uses
+// only a key that owner holds, and refuses a folder that anyone but root
+// and the owner may write. The folders above that one must be writable
+// by root alone, which isn't checked: whoever may write them can put a
+// link to another folder in its place. Ensure never overwrites a file at
+// path, and never follows a symbolic link there, so as root, the owner
+// can't point it at another file.
 func Ensure(path string, t Type, owner, group string) (*Key, error) {
 	k, err := ensure(path, t, owner, group)
 	if err != nil {
@@ -78,7 +85,7 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 	if _, err := ParseType(string(t)); err != nil {
 		return nil, err
 	}
-	uid, err := lookupOwner(owner)
+	uid, primary, err := lookupOwner(owner)
 	if err != nil {
 		return nil, err
 	}
@@ -86,19 +93,32 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 	if err != nil {
 		return nil, err
 	}
+	asRoot := false // certsync runs as root for another user
 	if euid := os.Geteuid(); euid != uid {
-		return nil, fmt.Errorf("it belongs to user %s, but certsync runs as user %s; certsync must run as the key's owner", userName(uid), userName(euid))
+		if euid != 0 {
+			return nil, fmt.Errorf("it belongs to user %s, but certsync runs as user %s; certsync must run as the key's owner, or as root", userName(uid), userName(euid))
+		}
+		asRoot = true
+		if err := checkFolder(filepath.Dir(path), uid); err != nil {
+			return nil, err
+		}
 	}
 	f, err := openKey(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		// certsync owns the new file already, and leaves its group alone
-		// when none is configured.
-		mode := fs.FileMode(0o600)
+		// Run as the owner, certsync owns the new file already, and leaves
+		// its group alone when none is configured.
+		newUID, newGID, mode := -1, gid, fs.FileMode(0o600)
+		if asRoot {
+			newUID = uid
+			if gid == -1 {
+				newGID = primary
+			}
+		}
 		if gid != -1 {
 			mode = 0o640
 		}
 		var k *Key
-		if k, err = create(path, t, gid, mode); !errors.Is(err, fs.ErrExist) {
+		if k, err = create(path, t, newUID, newGID, mode); !errors.Is(err, fs.ErrExist) {
 			return k, err
 		}
 		// Another process made the key at the same moment: use that one.
@@ -112,21 +132,54 @@ func ensure(path string, t Type, owner, group string) (*Key, error) {
 	return load(f, uid, gid)
 }
 
-// lookupOwner returns the ID of the user named name, or, if name is
-// empty, the effective user's ID.
-func lookupOwner(name string) (int, error) {
+// checkFolder refuses the key's folder dir unless only root and user uid
+// may write it. Run as root for another user, certsync works in it, and
+// anyone else who may write it could swap files there between its steps.
+// It opens dir only as a folder, so a FIFO there fails at once instead
+// of blocking.
+func checkFolder(dir string, uid int) error {
+	d, err := os.OpenFile(dir, os.O_RDONLY|syscall.O_DIRECTORY, 0)
+	if err != nil {
+		return err
+	}
+	// Closing a folder only read can't lose data (GO-28).
+	defer func() { _ = d.Close() }()
+	fi, err := d.Stat()
+	if err != nil {
+		return err
+	}
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	if !ok {
+		return errors.New("its folder's owner can't be read")
+	}
+	acl, err := hasAccessACL(d)
+	if err != nil {
+		return fmt.Errorf("check its folder for an access ACL: %v", err)
+	}
+	mode, owner := fi.Mode().Perm(), int(st.Uid)
+	if (owner == 0 || owner == uid) && mode&0o022 == 0 && !acl {
+		return nil
+	}
+	return fmt.Errorf("refused, since users other than root and %d may write its folder %s: found mode %04o, owner %d, access ACL %t; want owner 0 or %d, no write for group or others, and no access ACL", uid, dir, mode, owner, acl, uid)
+}
+
+// lookupOwner returns the ID of the user named name and of its primary
+// group, or, if name is empty, the effective user's ID and -1.
+func lookupOwner(name string) (uid, gid int, err error) {
 	if name == "" {
-		return os.Geteuid(), nil
+		return os.Geteuid(), -1, nil
 	}
 	u, err := user.Lookup(name)
 	if err != nil {
-		return 0, fmt.Errorf("look up owner: %v", err)
+		return 0, 0, fmt.Errorf("look up owner: %v", err)
 	}
-	uid, err := strconv.Atoi(u.Uid)
-	if err != nil {
-		return 0, fmt.Errorf("user %s has ID %q: %v", name, u.Uid, err)
+	if uid, err = strconv.Atoi(u.Uid); err != nil {
+		return 0, 0, fmt.Errorf("user %s has ID %q: %v", name, u.Uid, err)
 	}
-	return uid, nil
+	if gid, err = strconv.Atoi(u.Gid); err != nil {
+		return 0, 0, fmt.Errorf("user %s has group ID %q: %v", name, u.Gid, err)
+	}
+	return uid, gid, nil
 }
 
 // lookupGroup returns the ID of the group named name, or -1 if name is
@@ -156,8 +209,8 @@ func userName(uid int) string {
 
 // openKey opens the file at path to read it. It doesn't block, so a
 // FIFO there is refused as not a regular file instead of waited on, and
-// it doesn't follow a symbolic link there, so a link can't point
-// certsync at another file.
+// it doesn't follow a symbolic link there, which as root would let the
+// key's owner point certsync at any file.
 func openKey(path string) (*os.File, error) {
 	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 	if errors.Is(err, syscall.ELOOP) {
@@ -283,12 +336,12 @@ func parse(data []byte) (crypto.Signer, Type, error) {
 // temporary file in the same folder, so path holds either nothing or the
 // whole key. It links that file into place rather than renaming it,
 // since a link fails where path exists, where a rename would replace a
-// key another process made at the same moment. The new file gets group
-// gid, unless that is -1, and mode mode. A symbolic link at path counts
-// as a file there, so create fails rather than follow it. After a
-// failure, it removes the temporary file, and its error says so where
-// that fails too.
-func create(path string, t Type, gid int, mode fs.FileMode) (*Key, error) {
+// key another process made at the same moment. The new file gets owner
+// uid and group gid, unless either is -1, and mode mode. A symbolic link
+// at path counts as a file there, so create fails rather than follow it.
+// After a failure, it removes the temporary file, and its error says so
+// where that fails too.
+func create(path string, t Type, uid, gid int, mode fs.FileMode) (*Key, error) {
 	signer, err := generate(t)
 	if err != nil {
 		return nil, err
@@ -299,11 +352,13 @@ func create(path string, t Type, gid int, mode fs.FileMode) (*Key, error) {
 	}
 	data := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})
 	dir := filepath.Dir(path)
-	tmp, err := writeTemp(dir, "."+filepath.Base(path)+".*.tmp", data, gid, mode)
+	tmp, err := writeTemp(dir, "."+filepath.Base(path)+".*.tmp", data, uid, gid, mode)
 	if err != nil {
 		return nil, err
 	}
 	linkErr := os.Link(tmp, path)
+	// Removing a name never follows a link, so as root, a link the owner
+	// put in place of the temporary file can't make it remove another.
 	if err := errors.Join(linkErr, os.Remove(tmp)); err != nil {
 		return nil, err
 	}
@@ -314,12 +369,12 @@ func create(path string, t Type, gid int, mode fs.FileMode) (*Key, error) {
 }
 
 // writeTemp writes data to a new temporary file in dir and returns its
-// name. The file gets group gid, unless that is -1, set on the open file.
-// Its mode is set explicitly, so the umask doesn't matter, and it has no
-// access ACL, which it would get from a default ACL on dir. After a
-// failure, it removes the file, and its error says so where that fails
-// too.
-func writeTemp(dir, pattern string, data []byte, gid int, mode fs.FileMode) (name string, err error) {
+// name. The file gets owner uid and group gid, unless either is -1, set
+// on the open file. Its mode is set explicitly, so the umask doesn't
+// matter, and it has no access ACL, which it would get from a default ACL
+// on dir. After a failure, it removes the file, and its error says so
+// where that fails too.
+func writeTemp(dir, pattern string, data []byte, uid, gid int, mode fs.FileMode) (name string, err error) {
 	f, err := os.CreateTemp(dir, pattern)
 	if err != nil {
 		return "", err
@@ -336,8 +391,8 @@ func writeTemp(dir, pattern string, data []byte, gid int, mode fs.FileMode) (nam
 	if err != nil && !errors.Is(err, syscall.ENODATA) && !errors.Is(err, syscall.EOPNOTSUPP) {
 		return "", err
 	}
-	if gid != -1 {
-		if err := f.Chown(-1, gid); err != nil {
+	if uid != -1 || gid != -1 {
+		if err := f.Chown(uid, gid); err != nil {
 			return "", err
 		}
 	}
