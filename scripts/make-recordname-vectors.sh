@@ -130,7 +130,8 @@ accept wildcard-index-254 p256 / "*.$three.$(label 14).example.org"
 
 refuse ip-san not-dns-name 192.0.2.1 / DNS:example.org,IP:192.0.2.1 example.org
 refuse email-san not-dns-name admin@example.org / DNS:example.org,email:admin@example.org example.org
-refuse uri-san not-dns-name https://example.org/ / DNS:example.org,URI:https://example.org/ example.org
+# A URI may hold a password, so a refusal names a URI SAN by its type only (GO-13).
+refuse uri-san not-dns-name uniformResourceIdentifier / DNS:example.org,URI:https://example.org/ example.org
 refuse othername-san not-dns-name otherName / 'DNS:example.org,otherName:1.3.6.1.4.1.311.20.2.3;UTF8:admin@example.org' example.org
 refuse dirname-san not-dns-name directoryName / DNS:example.org,dirName:dir_sect example.org
 # A dNSName [2] that is constructed, not primitive, around www.example.org.

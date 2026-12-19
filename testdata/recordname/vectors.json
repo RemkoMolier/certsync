@@ -84,7 +84,7 @@
     },
     {"case": "ip-san", "dns": ["example.org"], "refuse": "not-dns-name", "offending": "192.0.2.1"},
     {"case": "email-san", "dns": ["example.org"], "refuse": "not-dns-name", "offending": "admin@example.org"},
-    {"case": "uri-san", "dns": ["example.org"], "refuse": "not-dns-name", "offending": "https://example.org/"},
+    {"case": "uri-san", "dns": ["example.org"], "refuse": "not-dns-name", "offending": "uniformResourceIdentifier"},
     {"case": "othername-san", "dns": ["example.org"], "refuse": "not-dns-name", "offending": "otherName"},
     {"case": "dirname-san", "dns": ["example.org"], "refuse": "not-dns-name", "offending": "directoryName"},
     {"case": "constructed-san", "dns": ["example.org"], "refuse": "not-dns-name", "offending": "constructed dNSName"},
