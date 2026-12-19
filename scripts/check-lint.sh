@@ -9,8 +9,8 @@
 # comments, each naming a linter, or a linter and its check, such as
 # staticcheck:ST1000, on the line where the finding is expected. A finding
 # without a want, a want without a finding, and an enabled linter without a
-# want all fail. So does a config setting that makes golangci-lint exit 0 on
-# findings or report only new code, but not a flag in make lint's recipe.
+# want all fail. So does a setting that makes golangci-lint exit 0 on
+# findings or show only code new since HEAD or main, not a make lint flag.
 #
 # bidichk's fixture is written into the copy at run time, so that the
 # repository holds no bidirectional character (SEC-16).
@@ -52,8 +52,8 @@ mkdir "$work/fixtures/internal/bidichk"
 } >"$work/fixtures/internal/bidichk/bidichk.go"
 
 # The copy is a git repository whose last commit changes nothing, so a
-# setting that limits golangci-lint to new code, such as issues.new or
-# new-from-rev, finds nothing and fails the proof. Its git acts only on
+# setting that shows only code new since HEAD or main, such as
+# issues.new, finds nothing and fails the proof. Its git acts only on
 # the copy: without the caller's repository variables, global or system
 # config, or a template, so no hook or fsmonitor of theirs runs.
 fixturegit() {
