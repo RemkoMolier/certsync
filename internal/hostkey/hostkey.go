@@ -8,7 +8,8 @@
 // configured group of the services that use it (SEC-4), and a new key
 // gets no ACL. A file already at the key's path is never overwritten,
 // and is refused until certsync can use an existing key. The package
-// logs nothing, and its errors hold none of the key's contents (SEC-1).
+// logs nothing, and neither its errors nor a printed or logged [Key]
+// hold any of the key's contents (SEC-1, STS-7).
 package hostkey
 
 import (
@@ -19,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"os/user"
 	"path/filepath"
@@ -26,12 +28,8 @@ import (
 	"syscall"
 )
 
-// GO-3 exception to GO-19 and GO-20, approved by the maintainer on 19
-// December 2026 (decision 9 on #52): Key's redaction and its tests land
-// in #66, next in this stack. Until then, fmt shows only addresses,
-// slog's JSON handler shows {}, and nothing calls the package.
-
-// Key is a host's private key, as a [crypto.Signer].
+// Key is a host's private key, as a [crypto.Signer]. Printing or logging
+// it shows only its type and path, never its numbers (SEC-1, STS-7).
 type Key struct {
 	signer crypto.Signer
 	typ    Type
@@ -46,8 +44,17 @@ func (k Key) Sign(random io.Reader, digest []byte, opts crypto.SignerOpts) ([]by
 	return k.signer.Sign(random, digest, opts)
 }
 
-// String names the key's type and path. It is a stub, so its tests fail.
-func (k Key) String() string { return "" }
+// String names the key's type and path.
+func (k Key) String() string { return fmt.Sprintf("%s host key %s", k.typ, k.path) }
+
+// Format prints the key as String does, whatever the verb, so no verb
+// prints its numbers.
+func (k Key) Format(f fmt.State, verb rune) { io.WriteString(f, k.String()) }
+
+// LogValue logs the key as its type and path.
+func (k Key) LogValue() slog.Value {
+	return slog.GroupValue(slog.String("type", string(k.typ)), slog.String("path", k.path))
+}
 
 // errExists refuses a file already at the key's path.
 var errExists = errors.New("a file is there already; certsync never overwrites a key, and using an existing one isn't supported yet")
