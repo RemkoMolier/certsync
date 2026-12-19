@@ -271,6 +271,18 @@ func csrFrom(t *testing.T, subject pkix.RDNSequence, attributes ...asn1.RawValue
 	return csr
 }
 
+// Criterion 1: a URI may hold a password, so a refused URI SAN is named
+// by its type, and its value stays out of the error (GO-13).
+func TestCSRNamesURIValue(t *testing.T) {
+	extensionRequest := asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 14}
+	uri := asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: 6, Bytes: []byte("https://admin:hunter2@example.org/")}
+	csr := csrFrom(t, nil, attribute(t, extensionRequest, extensions(t, mustMarshal(t, []asn1.RawValue{uri}))))
+	_, err := CSRNames(csr)
+	if !errors.Is(err, ErrNotDNSName) || !strings.Contains(err.Error(), "uniformResourceIdentifier") || strings.Contains(err.Error(), "hunter2") {
+		t.Errorf("error = %v, want %v naming the URI's type, without its value", err, ErrNotDNSName)
+	}
+}
+
 // Criterion 1: CSRs whose other names Go's x509 package parses without
 // a word, but doesn't show, are refused.
 func TestCSRNamesHidden(t *testing.T) {
